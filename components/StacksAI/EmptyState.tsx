@@ -3,6 +3,7 @@ import {ColorSchemeName, Image, Text, TouchableOpacity, View} from 'react-native
 import {AntDesign} from '@expo/vector-icons';
 import {styles} from './styles';
 import {AIToken, getChatCompletion, LinkContext, Message} from '@/lib/ai';
+import {chatErrorText} from "@/lib/ai/errors";
 import {reviewTriggerService} from '@/lib/services/reviewTriggerService';
 import {UseChatsReturn} from '@/hooks/useChats';
 
@@ -143,7 +144,7 @@ const EmptyState = ({
       // Then add error message
       const errorMessage: Message = {
         id: streamingMessageId,
-        text: "Sorry, I encountered an error. Please try again.",
+        text: chatErrorText(error),
         isUser: false,
       };
       setMessages(prev => [...prev, errorMessage]);

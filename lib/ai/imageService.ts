@@ -1,4 +1,5 @@
 import { AIToken, GeneratedImage } from './types';
+import { aiErrorFor } from './errors';
 
 export interface ImageGenerationMetadata {
   model: string;
@@ -66,7 +67,7 @@ export const generateImage = async (
     if (!response.ok) {
       const errorText = await response.text();
       console.error('❌ Response error text:', errorText);
-      throw new Error(`HTTP ${response.status}: ${errorText}`);
+      throw aiErrorFor(response.status, errorText);
     }
 
     const result: ImageGenerationResponse = await response.json();

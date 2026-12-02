@@ -1,4 +1,6 @@
 import { AIToken, LinkContext, MessageHistory, FileAttachment } from './types';
+import { aiErrorFor } from './errors';
+import { getValueFromStorage } from '@/utils/storage/getStorage';
 
 // API endpoint for the Next.js chat route
 // For Android emulator, use 10.0.2.2 instead of localhost -> use http://10.0.2.2:3000/api/extension/chat
@@ -53,11 +55,13 @@ export const getChatCompletion = async (
     // console.log('📍 URL:', CHAT_API_ENDPOINT);
     // console.log('📦 Request payload:', JSON.stringify(requestPayload, null, 2));
 
+    const stacksToken = await getValueFromStorage('token');
     const response = await fetch(CHAT_API_ENDPOINT, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        ...(stacksToken ? { 'X-Authorization': String(stacksToken) } : {}),
       },
       mode: 'cors',
       body: JSON.stringify(requestPayload),
@@ -69,7 +73,7 @@ export const getChatCompletion = async (
     if (!response.ok) {
       const errorText = await response.text();
       console.error('❌ Response error text:', errorText);
-      throw new Error(`HTTP ${response.status}: ${errorText}`);
+      throw aiErrorFor(response.status, errorText);
     }
 
     // console.log('📡 Response body available:', !!response.body);

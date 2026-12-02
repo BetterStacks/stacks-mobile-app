@@ -30,6 +30,7 @@ import ChatHistoryDrawer from "@/components/StacksAI/ChatHistoryDrawer";
 
 import {getChatCompletion, LinkContext, Message, MessageHistory, FileAttachment} from "@/lib/ai";
 import {generateImage} from "@/lib/ai/imageService";
+import {chatErrorText} from "@/lib/ai/errors";
 import {pickFiles, getFilePreview} from "@/lib/ai/utils/fileProcessing";
 import {isImageGenerationRequest, extractImagePrompt} from "@/lib/ai/utils/imagePromptDetector";
 import {reviewTriggerService} from "@/lib/services/reviewTriggerService";
@@ -432,7 +433,7 @@ export default function StacksAIScreen() {
       // Then add error message
       const errorMessage: Message = {
         id: streamingMessageId,
-        text: "Sorry, I encountered an error. Please try again.",
+        text: chatErrorText(error),
         isUser: false,
       };
       setMessages(prev => [...prev, errorMessage]);
