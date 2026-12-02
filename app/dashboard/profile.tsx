@@ -18,6 +18,8 @@ import {Ionicons} from "@expo/vector-icons";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {Toast} from "toastify-react-native";
 import DeleteAccountModal from "@/components/DeleteAccountModal";
+import {PlanCard} from "@/components/plan/PlanCard";
+import {usePlanStatus} from "@/hooks/usePlanStatus";
 import {useColorScheme} from "@/hooks/useColorScheme";
 import {useTheme} from "@/contexts/ThemeContext";
 
@@ -36,6 +38,7 @@ export default function ProfileScreen() {
   const {toggleTheme: toggleThemeContext} = useTheme();
   const isDark = colorScheme === 'dark';
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
+  const plan = usePlanStatus();
 
   const handleToggleTheme = async () => {
     try {
@@ -120,6 +123,10 @@ export default function ProfileScreen() {
             <Text style={isDark ? styles.jobTitle_dark : styles.jobTitle}>{user.job_title}</Text>
           )}
           <Text style={isDark ? styles.bio_dark : styles.bio}>{user?.description || "Stacks user"}</Text>
+        </View>
+
+        <View style={{paddingHorizontal: 16, marginBottom: 16}}>
+          <PlanCard status={plan.status} recap={plan.recap} canBuy={plan.canBuy} />
         </View>
 
         <View style={styles.detailsContainer}>

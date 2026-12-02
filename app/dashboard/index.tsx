@@ -1,446 +1,136 @@
-import {CategoryItem} from "@/components/dashboard/CategoryItem";
-import {QuickActionCard} from "@/components/dashboard/QuickActionCard";
-import {WorkspaceSelector} from "@/components/dashboard/WorkspaceSelector";
-import {UserAvatar} from "@/components/ui/user-avatar";
-import {Colors as colors} from "@/components/design/colors";
-import {QUERY_QUICK_LINKS, QUERY_STACKS, QUERY_USER_REPOSITORIES,} from "@/lib/api/graphql/queries";
-import {SELECTED_WORKSPACE_ID_KEY, SELECTED_WORKSPACE_KEY,} from "@/lib/constants";
-import {useQuery} from "@apollo/client";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, {useEffect, useState} from "react";
-import {Text, TouchableOpacity, useColorScheme, View} from "react-native";
-import Animated, {
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
-import {SafeAreaView} from "react-native-safe-area-context";
-import AntDesign from "@expo/vector-icons/AntDesign";
-import {router} from "expo-router";
-import {useIsFocused} from "@react-navigation/native";
-import {styles} from "@/components/dashboard/HomeScreenStyles";
-import BottomDrawer from "@/components/BottomDrawer/BottomDrawer";
-import {StatusBar} from "expo-status-bar";
-import {LinearGradient} from 'expo-linear-gradient';
-import {Toast} from "toastify-react-native";
+import React, {useMemo, useState} from 'react';
+import {Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {StatusBar} from 'expo-status-bar';
+import {router} from 'expo-router';
+import {useQuery} from '@apollo/client';
+import {Search} from 'lucide-react-native';
+import {useStacksTheme} from '@/constants/stacksTheme';
+import {QUERY_RECALL_LINKS, QUERY_RECENT_LINKS} from '@/lib/api/graphql/queries';
+import {greeting, pickWorthAnotherLook} from '@/lib/plan';
+import {usePlanStatus} from '@/hooks/usePlanStatus';
+import {TrialCard} from '@/components/home/TrialCard';
+import {HomeSave, SaveRow, WorthCard} from '@/components/home/SaveItems';
 
-export default function DashboardHomeScreen() {
-  const [selectedWorkspace, setSelectedWorkspace] = useState("");
-  const { data: repositoriesData } = useQuery(QUERY_USER_REPOSITORIES);
-  const { data: quickLinksData } = useQuery(QUERY_QUICK_LINKS);
-  const { data: stacksData } = useQuery(QUERY_STACKS);
+/**
+ * Home: ask box, the trial card (last week of the trial and two weeks after), what came in
+ * lately, and a couple of older saves worth another look. The previous home (workspaces,
+ * quick actions, categories, add-link button) lives on as the Library tab.
+ */
+export default function HomeScreen() {
+	const {c, isDark, space, type} = useStacksTheme();
+	const plan = usePlanStatus();
+	const recent = useQuery<{links: HomeSave[]}>(QUERY_RECENT_LINKS, {fetchPolicy: 'cache-and-network'});
+	const older = useQuery<{recall_links: HomeSave[]}>(QUERY_RECALL_LINKS, {
+		variables: {perPage: 30, page: 1},
+		fetchPolicy: 'cache-and-network',
+	});
+	const [ask, setAsk] = useState('');
 
-  let colorScheme = useColorScheme()
+	const lately = (recent.data?.links ?? []).slice(0, 4);
+	const worth = useMemo(() => pickWorthAnotherLook(older.data?.recall_links ?? [], new Date(), 2), [older.data]);
+	const refreshing = recent.networkStatus === 4 || older.networkStatus === 4;
 
-  const scrollY = useSharedValue(0);
-  const lastScrollY = useSharedValue(0);
-  const fabAnimation = useSharedValue(1);
+	const submitAsk = () => {
+		const q = ask.trim();
+		setAsk('');
+		router.push({pathname: '/dashboard/ai', params: q ? {q} : {}} as any);
+	};
 
-  const scrollHandler = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      const currentScrollY = event.contentOffset.y;
-      if (currentScrollY > lastScrollY.value && currentScrollY > 10) {
-        // Scrolling down - hide FAB
-        fabAnimation.value = withSpring(0);
-      } else {
-        // Scrolling up - show FAB
-        fabAnimation.value = withSpring(1);
-      }
-      lastScrollY.value = currentScrollY;
-      scrollY.value = currentScrollY;
-    },
-  });
+	return (
+		<SafeAreaView style={[styles.screen, {backgroundColor: c.paper}]} edges={['top']}>
+			<StatusBar style={isDark ? 'light' : 'dark'} />
+			<ScrollView
+				contentContainerStyle={{padding: space.xl, paddingBottom: 32, gap: 18}}
+				keyboardShouldPersistTaps="handled"
+				refreshControl={
+					<RefreshControl
+						refreshing={refreshing}
+						tintColor={c.muted}
+						onRefresh={() => {
+							recent.refetch();
+							older.refetch();
+						}}
+					/>
+				}
+			>
+				<View style={styles.header}>
+					<Text accessibilityRole="header" style={[type.screenTitle, {color: c.ink, flex: 1}]} numberOfLines={1}>
+						{greeting(new Date(), plan.user?.name)}
+					</Text>
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="You"
+						onPress={() => router.push('/dashboard/profile' as any)}
+						style={[styles.avatar, {backgroundColor: c.brand}]}
+					>
+						<Text style={{color: c.onBrand, fontSize: 14, fontWeight: '500'}}>
+							{(plan.user?.name ?? 'S').trim().charAt(0).toUpperCase() || 'S'}
+						</Text>
+					</Pressable>
+				</View>
 
-  const fabStyle = useAnimatedStyle(() => {
-    return {
-      transform: [
-        {
-          scale: fabAnimation.value,
-        },
-      ],
-      opacity: fabAnimation.value,
-    };
-  });
+				<View style={[styles.askBox, {backgroundColor: c.surface, borderColor: c.line}]}>
+					<Search size={18} color={c.muted} strokeWidth={1.8} />
+					<TextInput
+						value={ask}
+						onChangeText={setAsk}
+						onSubmitEditing={submitAsk}
+						returnKeyType="send"
+						placeholder="Ask about anything you saved"
+						placeholderTextColor={c.muted}
+						accessibilityLabel="Ask about anything you saved"
+						style={[styles.askInput, {color: c.ink}]}
+					/>
+				</View>
 
-  const [isBottomDrawerVisible, setIsBottomDrawerVisible] = useState(false);
+				{plan.card && <TrialCard state={plan.card} recap={plan.recap} canBuy={plan.canBuy} />}
 
-  useEffect(() => {
-    const loadSelectedWorkspace = async () => {
-      try {
-        const stored = await AsyncStorage.getItem(SELECTED_WORKSPACE_KEY);
-        if (stored) {
-          setSelectedWorkspace(stored);
-          if (stored !== "All Workspaces") {
-            const selectedRepo = repositoriesData?.user?.repositories.find(
-                (repo: any) => repo.name === stored,
-            );
-            if (selectedRepo) {
-              await AsyncStorage.setItem(
-                  SELECTED_WORKSPACE_ID_KEY,
-                  selectedRepo.id,
-              );
-            }
-          }
-        } else if (repositoriesData?.user?.repositories) {
-          const personalRepo = repositoriesData.user.repositories.find(
-              (repo: any) => repo.repository_type === "personal",
-          );
+				<SectionHead title="Came in lately" action="See all" onAction={() => router.push('/all-links' as any)} />
+				{lately.length > 0 ? (
+					<View style={{gap: 8}}>
+						{lately.map(s => <SaveRow key={s.id} s={s} />)}
+					</View>
+				) : (
+					<Text style={[type.body, {color: c.muted}]}>
+						{recent.loading ? 'Loading your saves…' : 'Nothing saved yet. Share a link to Stacks from any app to save it.'}
+					</Text>
+				)}
 
-          if (personalRepo) {
-            setSelectedWorkspace(personalRepo.name);
-            await AsyncStorage.setItem(
-                SELECTED_WORKSPACE_KEY,
-                personalRepo.name,
-            );
-            await AsyncStorage.setItem(
-                SELECTED_WORKSPACE_ID_KEY,
-                personalRepo.id,
-            );
-          } else {
-            setSelectedWorkspace("All Workspaces");
-            await AsyncStorage.setItem(
-                SELECTED_WORKSPACE_KEY,
-                "All Workspaces",
-            );
-            await AsyncStorage.setItem(SELECTED_WORKSPACE_ID_KEY, "");
-          }
-        }
-      } catch (error) {
-        console.error("Error loading workspace:", error);
-      }
-    };
-
-    loadSelectedWorkspace();
-  }, [repositoriesData]);
-
-  const handleWorkspaceChange = async (workspace: string) => {
-    try {
-      await AsyncStorage.setItem(SELECTED_WORKSPACE_KEY, workspace);
-
-      if (workspace === "All Workspaces") {
-        await AsyncStorage.setItem(SELECTED_WORKSPACE_ID_KEY, "");
-      } else {
-        const selectedRepo = repositoriesData?.user?.repositories.find(
-            (repo: any) => repo.name === workspace,
-        );
-        if (selectedRepo) {
-          const repoId = selectedRepo.id.toString();
-          await AsyncStorage.setItem(SELECTED_WORKSPACE_ID_KEY, repoId);
-        }
-      }
-
-      setSelectedWorkspace(workspace);
-    } catch (error) {
-      console.error("Error saving workspace:", error);
-    }
-  };
-
-  const handleAllLinksPress = () => {
-    router.push({
-      pathname: "/all-links",
-      params: {
-        withAnnotations: "false",
-        withNotes: "false",
-      },
-    });
-  };
-
-  const handleNotesPress = () => {
-    // Comment out previous implementation
-    // router.push({
-    //   pathname: "/all-links",
-    //   params: {
-    //     withNotes: "true",
-    //     title: "Notes"
-    //   }
-    // });
-    
-    // Navigate to new quick notes screen
-    router.push("/quick-notes" as any);
-  };
-
-  const handleHighlightsPress = () => {
-    router.push({
-      pathname: "/all-links",
-      params: {
-        withAnnotations: "true",
-        title: "Highlights"
-      }
-    });
-  };
-
-  const handleCommentsPress = () => {
-    router.push({
-      pathname: "/all-links",
-      params: {
-        withAnnotations: "true",
-        title: "Comments"
-      }
-    });
-  };
-
-  // Define quick actions data
-  const quickActions = [
-    {
-      emoji: "🔗",
-      title: "All Links",
-      count: 10,
-      onPress: handleAllLinksPress,
-    },
-    {
-      emoji: "📌",
-      title: "Quick Links",
-      count: quickLinksData?.quick_links?.length || 0,
-      onPress: () => {
-        router.push("/quick-links");
-      },
-    },
-    {
-      emoji: "📑",
-      title: "Quick Notes",
-      count: 0,
-      onPress: handleNotesPress,
-    },
-    {
-      emoji: "💡",
-      title: "Highlights",
-      count: 2,
-      onPress: handleHighlightsPress,
-    },
-    {
-      emoji: "📂",
-      title: "Collections",
-      count: 0,
-      onPress: () => {
-        router.push("/dashboard/collections");
-      },
-    },
-    {
-      emoji: "💬",
-      title: "Comments",
-      count: 0,
-      onPress: handleCommentsPress,
-    },
-  ];
-
-  const handleLinksPress = () => {
-    // navigation.navigate(EHomeScreens.AllLinksScreen, {});
-    router.push("/all-links");
-  };
-
-  const handleMediaPress = () => {
-    // navigation.navigate(EHomeScreens.AllLinksScreen, {
-    //   title: "Media",
-    //   selectedFilter: "media",
-    // });
-    router.push({
-      pathname: "/all-links",
-      params: {
-        title: "Media",
-        selectedFilter: "media"
-      }
-    });
-  };
-
-  const handleArticlesPress = () => {
-    // Find the articles stack ID
-    const articlesStack = stacksData?.stacks?.find(
-      (stack: any) => stack.name === "articles"
-    );
-    
-    if (articlesStack) {
-      router.push({
-        pathname: "/smart-collections",
-        params: {
-          stackId: articlesStack.id,
-          title: "Articles"
-        }
-      } as any);
-    } else {
-      Toast.warn("Articles collection not found");
-    }
-  };
-
-  const handlePlacesPress = () => {
-    // Find the places stack ID
-    const placesStack = stacksData?.stacks?.find(
-      (stack: any) => stack.name === "places"
-    );
-    
-    if (placesStack) {
-      router.push({
-        pathname: "/smart-collections",
-        params: {
-          stackId: placesStack.id,
-          title: "Places"
-        }
-      } as any);
-    } else {
-      Toast.warn("Places collection not found");
-    }
-  };
-
-  const categories = [
-    {
-      emoji: "🔗",
-      title: "Links",
-      onPress: handleLinksPress,
-    },
-    {
-      emoji: "🎬",
-      title: "Media",
-      onPress: handleMediaPress,
-    },
-    {
-      emoji: "📍",
-      title: "Places",
-      onPress: handlePlacesPress,
-    },
-    {
-      emoji: "📄",
-      title: "Articles",
-      onPress: handleArticlesPress,
-    },
-    {
-      emoji: "📝",
-      title: "Quick Notes",
-      onPress: handleNotesPress,
-    },
-    {
-      emoji: "✨",
-      title: "Highlights",
-      onPress: handleHighlightsPress,
-    },
-    {
-      emoji: "💬",
-      title: "Comments",
-      onPress: handleCommentsPress,
-    },
-  ];
-
-  const handleSearchPress = () => {
-    router.push("/dashboard/search");
-  };
-
-  const isFocused = useIsFocused();
-
-  // Add this effect to handle shared links
-  // useEffect(() => {
-  //   if (isFocused) {
-  //     if (sharedLinkText) {
-  //       setIsNewLinkModalShown(true, sharedLinkText, true);
-  //     }
-  //   }
-  // }, [isFocused, sharedLinkText]);
-
-  const handleFABPress = () => {
-    setIsBottomDrawerVisible(true);
-  };
-
-  const handleCloseBottomSheet = () => {
-    setIsBottomDrawerVisible(false);
-  };
-
-  return (
-      <SafeAreaView style={colorScheme === 'light' ? styles.container : styles.container__dark}>
-        {isFocused && <StatusBar backgroundColor={colors.TextColor.LignMainColor} style="light" />}
-        <View style={colorScheme === 'light' ? styles.container : styles.container__dark}>
-          <Animated.ScrollView
-              onScroll={scrollHandler}
-              scrollEventThrottle={16}
-              style={styles.scrollView}
-          >
-            {/* Header */}
-            <View style={styles.header}>
-              {/*<Image*/}
-              {/*  source={require("@/assets/png/HeaderTop.png")}*/}
-              {/*  style={styles.headerBackground}*/}
-              {/*  // resizeMode={Image.resizeMode.contain}*/}
-              {/*/>*/}
-              <LinearGradient
-                  colors={[colors.TextColor.LignMainColor, '#074855']} // Main color to a darker shade
-                  style={styles.headerGradient}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 0, y: 1 }}
-              />
-
-              <View style={styles.workspaceHeader}>
-                <WorkspaceSelector
-                    selectedWorkspace={selectedWorkspace}
-                    onSelect={handleWorkspaceChange}
-                />
-                <UserAvatar />
-              </View>
-
-              {/* Search Bar */}
-              <View style={styles.searchContainer}>
-                <TouchableOpacity
-                    style={styles.searchBar}
-                    onPress={handleSearchPress}
-                >
-                  <View style={styles.searchIconContainer}>
-                    <AntDesign name="search1" size={20} color="#FFFFFF" />
-                  </View>
-                  <Text style={styles.searchPlaceholder}>
-                    Search links, notes, highlights...
-                  </Text>
-                </TouchableOpacity>
-                {/* <TouchableOpacity style={styles.filterButton}>
-                <View style={styles.filterIconContainer}>
-                  <SlidersHorizontal size={20} color="#FFFFFF" />
-                </View>
-              </TouchableOpacity> */}
-              </View>
-            </View>
-
-            {/* Quick Actions Section */}
-            <View style={styles.section}>
-              <Text style={colorScheme === 'light' ? styles.sectionTitle : styles.sectionTitle__dark}>Quick Actions</Text>
-              <View style={styles.quickActionsGrid}>
-                {quickActions.map((action, index) => (
-                    <QuickActionCard
-                        key={index}
-                        emoji={action.emoji}
-                        title={action.title}
-                        count={action.count}
-                        onPress={action.onPress}
-                        colorScheme={colorScheme}
-                    />
-                ))}
-              </View>
-            </View>
-
-            {/* Categories Section */}
-            <View style={styles.section}>
-              <Text style={colorScheme === 'light' ? styles.sectionTitle : styles.sectionTitle__dark}>Categories</Text>
-              <View style={colorScheme === 'light' ? styles.categoriesContainer : styles.categoriesContainer__dark}>
-                {categories.map((category, index) => (
-                    <CategoryItem
-                        key={index}
-                        emoji={category.emoji}
-                        title={category.title}
-                        isLast={index === categories.length - 1}
-                        onPress={category.onPress}
-                        colorScheme={colorScheme}
-                    />
-                ))}
-              </View>
-            </View>
-          </Animated.ScrollView>
-
-          <Animated.View style={[styles.fab, fabStyle]}>
-            <TouchableOpacity style={styles.fabButton} onPress={handleFABPress}>
-              <AntDesign name="plus" size={24} color="#FFFFFF" />
-            </TouchableOpacity>
-          </Animated.View>
-        </View>
-        <View>
-          <BottomDrawer
-              isVisible={isBottomDrawerVisible}
-              onClose={handleCloseBottomSheet}
-          />
-        </View>
-      </SafeAreaView>
-  );
+				{worth.length > 0 && (
+					<>
+						<SectionHead title="Worth another look" action="More" onAction={() => router.push('/dashboard/recall' as any)} />
+						<View style={styles.worthRow}>
+							{worth.map(s => <WorthCard key={s.id} s={s} />)}
+							{worth.length === 1 && <View style={{flex: 1}} />}
+						</View>
+					</>
+				)}
+			</ScrollView>
+		</SafeAreaView>
+	);
 }
+
+function SectionHead({title, action, onAction}: {title: string; action?: string; onAction?: () => void}) {
+	const {c, type} = useStacksTheme();
+	return (
+		<View style={styles.sectionHead}>
+			<Text accessibilityRole="header" style={[type.sectionTitle, {color: c.ink}]}>{title}</Text>
+			{action && onAction && (
+				<Pressable accessibilityRole="link" onPress={onAction} hitSlop={12}>
+					<Text style={{fontSize: 13, color: c.ink2}}>{action}</Text>
+				</Pressable>
+			)}
+		</View>
+	);
+}
+
+const styles = StyleSheet.create({
+	screen: {flex: 1},
+	header: {flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8},
+	avatar: {width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center'},
+	askBox: {flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1},
+	askInput: {flex: 1, fontSize: 15, paddingVertical: 12},
+	sectionHead: {flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4},
+	worthRow: {flexDirection: 'row', gap: 10},
+});

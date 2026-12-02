@@ -15,6 +15,7 @@ import Animated, {useAnimatedStyle, useSharedValue} from "react-native-reanimate
 import AntDesign from "@expo/vector-icons/AntDesign";
 import {Ionicons} from "@expo/vector-icons";
 import {useQuery} from "@apollo/client";
+import {useLocalSearchParams} from "expo-router";
 import {QUERY_USER} from "@/lib/api/graphql/queries";
 import BottomDrawer from "@/components/BottomDrawer/BottomDrawer";
 
@@ -45,6 +46,11 @@ export default function StacksAIScreen() {
   const aiToken = userData?.user?.ai_tokens?.[0];
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState("");
+  // A question typed in Home's ask box arrives as ?q=; put it in the input so the person can send or edit it.
+  const {q: askedFromHome} = useLocalSearchParams<{q?: string}>();
+  useEffect(() => {
+    if (typeof askedFromHome === "string" && askedFromHome.trim()) setInputText(askedFromHome);
+  }, [askedFromHome]);
   const scrollViewRef = useRef<ScrollView>(null);
   const inputAnimation = useSharedValue(1);
   const [isLoading, setIsLoading] = useState(false);

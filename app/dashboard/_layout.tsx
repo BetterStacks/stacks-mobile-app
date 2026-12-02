@@ -1,33 +1,26 @@
 import {Tabs} from "expo-router";
 import React from "react";
-import {useColorScheme} from "react-native";
+import {House, Library, MessageSquare, Search, User} from "lucide-react-native";
 
 import {HapticTab} from "@/components/HapticTab";
-import {IconSymbol} from "@/components/ui/IconSymbol";
-import TabBarBackground from "@/components/ui/TabBarBackground";
-import {Colors as colors} from "@/components/design/colors";
+import {useStacksTheme} from "@/constants/stacksTheme";
 
+/** Five tabs: Home, Search, Ask, Library, You. Older screens stay reachable from Library and Home. */
 export default function DashboardLayout() {
-	const colorScheme = useColorScheme();
-	const isDark = colorScheme === 'dark';
+	const {c} = useStacksTheme();
 
 	return (
 		<Tabs
 			screenOptions={{
-				tabBarActiveTintColor: colors.TextColor.LignMainColor,
-				tabBarInactiveTintColor: isDark ? "#8F8F8F" : "#737373",
+				tabBarActiveTintColor: c.brandFg,
+				tabBarInactiveTintColor: c.muted,
 				headerShown: false,
 				tabBarButton: HapticTab,
-				tabBarBackground: () => <TabBarBackground colorScheme={colorScheme} />,
-				tabBarLabelStyle: {
-					fontSize: 14,
-					color: isDark ? "#FFFFFF" : undefined,
-				},
+				tabBarLabelStyle: {fontSize: 11},
 				tabBarStyle: {
-					height: 85,
-					paddingTop: 15,
-					borderTopColor: isDark ? "#262626" : undefined,
-					borderTopWidth: isDark ? 0 : undefined,
+					backgroundColor: c.surface,
+					borderTopColor: c.line,
+					borderTopWidth: 1,
 				},
 			}}
 		>
@@ -35,45 +28,42 @@ export default function DashboardLayout() {
 				name="index"
 				options={{
 					title: "Home",
-					tabBarIcon: ({ color }) => (
-						<IconSymbol name="house.fill" color={color} />
-					),
-				}}
-			/>
-			<Tabs.Screen
-				name="ai"
-				options={{
-					title: "Stacks AI",
-					tabBarIcon: ({ color }) => (
-						<IconSymbol name="sparkles" color={color} />
-					),
+					tabBarIcon: ({ color }) => <House size={22} color={color} strokeWidth={1.8} />,
 				}}
 			/>
 			<Tabs.Screen
 				name="search"
 				options={{
 					title: "Search",
-					tabBarIcon: ({ color }) => (
-						<IconSymbol name="search.fill" color={color} />
-					),
+					tabBarIcon: ({ color }) => <Search size={22} color={color} strokeWidth={1.8} />,
 				}}
 			/>
 			<Tabs.Screen
-				name="recall"
+				name="ai"
 				options={{
-					title: "Recall",
-					tabBarIcon: ({ color }) => (
-						<IconSymbol name="aperture.fill" color={color} />
-					),
+					title: "Ask",
+					tabBarIcon: ({ color }) => <MessageSquare size={22} color={color} strokeWidth={1.8} />,
+				}}
+			/>
+			<Tabs.Screen
+				name="library"
+				options={{
+					title: "Library",
+					tabBarIcon: ({ color }) => <Library size={22} color={color} strokeWidth={1.8} />,
 				}}
 			/>
 			<Tabs.Screen
 				name="profile"
 				options={{
-					title: "Profile",
-					tabBarIcon: ({ color }) => (
-						<IconSymbol name="person.fill" color={color} />
-					),
+					title: "You",
+					tabBarIcon: ({ color }) => <User size={22} color={color} strokeWidth={1.8} />,
+				}}
+			/>
+			{/* Recall moved off the tab bar: reachable from Home ("Worth another look" > More). */}
+			<Tabs.Screen
+				name="recall"
+				options={{
+					href: null
 				}}
 			/>
 			<Tabs.Screen
