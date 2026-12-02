@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import { SAVE_SOURCE, SAVE_SOURCE_REF } from "@/lib/apollo/saveSource";
 import {
 	ActivityIndicator,
 	Alert,
@@ -267,14 +268,16 @@ const VoiceNoteView = ({ onBack, onClose, onSuccess }: Props) => {
       // Create the operations object with the GraphQL query
       const operations = {
         query: `
-          mutation AddVoiceNote($file: Upload!, $title: String, $description: String) {
-            add_voice_note(input: { file: $file, title: $title, description: $description })
+          mutation AddVoiceNote($file: Upload!, $title: String, $description: String, $source: String, $source_ref: String) {
+            add_voice_note(input: { file: $file, title: $title, description: $description, source: $source, source_ref: $source_ref })
           }
         `,
         variables: {
           file: null,
           title: title,
-          description: description
+          description: description,
+          source: SAVE_SOURCE,
+          source_ref: SAVE_SOURCE_REF
         }
       };
       

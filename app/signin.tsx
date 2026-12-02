@@ -1,7 +1,7 @@
 import React, {useCallback, useState} from "react";
 import {ApolloError, useMutation} from "@apollo/client";
 import client from "@/lib/apollo/client";
-import {MUTATION_SIGNIN, MUTATION_UPLOAD_PROFILE_IMAGE,} from "@/lib/api/graphql/mutations";
+import {MUTATION_RECOVERY_PASSWORD, MUTATION_SIGNIN, MUTATION_UPLOAD_PROFILE_IMAGE,} from "@/lib/api/graphql/mutations";
 import {
 	GestureResponderEvent,
 	Image,
@@ -87,6 +87,22 @@ const SignInScreen = () => {
   } = formik;
 
   // Apollo queries / mutations
+  const [recoverPassword, { loading: recoverLoading }] = useMutation(MUTATION_RECOVERY_PASSWORD);
+
+  const handleForgotPassword = useCallback(async () => {
+    const email = values.email.trim();
+    if (!email) {
+      setFieldError("email", "Enter your email, then tap Forgot Password.");
+      return;
+    }
+    try {
+      await recoverPassword({ variables: { email } });
+    } catch {
+      // Same message either way: don't reveal whether an account exists.
+    }
+    Toast.success("If there's a Stacks account for that email, we've sent a reset link.");
+  }, [values.email, recoverPassword, setFieldError]);
+
   const [signIn, { loading: signInLoading }] = useMutation(MUTATION_SIGNIN, {
     onCompleted: async () => {
       setTimeout(async () => {
@@ -365,7 +381,7 @@ const SignInScreen = () => {
               errors={errors.password}
             />
 
-            <TouchableOpacity style={styles.forgotTouchable}>
+            <TouchableOpacity style={styles.forgotTouchable} onPress={handleForgotPassword} disabled={recoverLoading}>
               <Text style={isDark ? styles.forgotText_dark : styles.forgotText}>Forgot Password?</Text>
             </TouchableOpacity>
 

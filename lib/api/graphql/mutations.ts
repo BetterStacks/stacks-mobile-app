@@ -62,7 +62,7 @@ export const MUTATION_SIGNUP = gql`
 
 export const MUTATION_RECOVERY_PASSWORD = gql`
   mutation ($email: String!) {
-    user_forgot_passoword(input: { email: $email })
+    user_forgot_password(input: { email: $email })
   }
 `;
 
@@ -116,7 +116,9 @@ export const MUTATION_ADD_SHARING_PREFERENCE = gql`
   mutation ($sharing_preference: String!, $link_id: String!) {
     add_share_preference(
       input: { sharing_preference: $sharing_preference, link_id: $link_id }
-    )
+    ) {
+      id
+    }
   }
 `;
 
@@ -129,9 +131,9 @@ export const MUTATION_ADD_NOTES = gql`
 `;
 
 export const MUTATION_ADD_LINK = gql`
-  mutation ($target_url: String!, $collection_ids: [ID!]) {
+  mutation ($target_url: String!, $collection_ids: [ID!], $source: String, $source_ref: String) {
     add_link(
-      input: { target_url: $target_url, collection_ids: $collection_ids }
+      input: { target_url: $target_url, collection_ids: $collection_ids, source: $source, source_ref: $source_ref }
     ) {
       id
       target_url
@@ -225,17 +227,17 @@ export const MUTATION_UPLOAD_COLLECTION_COVER_IMAGE = gql`
 `;
 
 export const MUTATION_UPLOAD_USER_FILES = gql`
-  mutation ($files: [Upload!]) {
-    add_files(input: { files: $files })
+  mutation ($files: [Upload!], $source: String, $source_ref: String) {
+    add_files(input: { files: $files, source: $source, source_ref: $source_ref })
   }
 `;
 
 export const MUTATION_ADD_FILE = gql`
-  mutation ($file: Upload!) {
-    add_file(input: { file: $file }) {
-      file_url
-      filename
+  mutation ($file: Upload!, $source: String, $source_ref: String) {
+    add_file(input: { file: $file, source: $source, source_ref: $source_ref }) {
       id
+      title
+      target_url
     }
   }
 `;
@@ -466,8 +468,8 @@ export const MUTATION_UPDATE_QUICK_NOTE = gql`
 `;
 
 export const MUTATION_CREATE_QUICK_NOTE = gql`
-  mutation Create_quick_note($content: String!, $color: String!) {
-    create_quick_note(input: { content: $content, color: $color }) {
+  mutation Create_quick_note($content: String!, $color: String!, $source: String, $source_ref: String) {
+    create_quick_note(input: { content: $content, color: $color, source: $source, source_ref: $source_ref }) {
       color
       content
       created_at
@@ -484,15 +486,16 @@ export const MUTATION_DELETE_QUICK_NOTE = gql`
 `;
 
 export const MUTATION_ADD_VOICE_NOTE = gql`
-  mutation Add_voice_note($file: Upload!, $title: String, $description: String) {
-    add_voice_note(input: { file: $file, title: $title, description: $description })
+  mutation Add_voice_note($file: Upload!, $title: String, $description: String, $source: String, $source_ref: String) {
+    add_voice_note(input: { file: $file, title: $title, description: $description, source: $source, source_ref: $source_ref })
   }
 `;
 
 export const MUTATION_ADD_USER_PAGE = gql`
-  mutation ($note_content: String!, $title: String!, $description: String, $collection_ids: [ID!], $repository_ids: [ID!]) {
+  mutation ($note_content: String!, $title: String!, $description: String, $collection_ids: [ID!], $repository_ids: [ID!], $source: String, $source_ref: String) {
     add_user_page(
       input: { 
+        source: $source, source_ref: $source_ref,
         repository_ids: $repository_ids, 
         collection_ids: $collection_ids,
         note_content: $note_content, 

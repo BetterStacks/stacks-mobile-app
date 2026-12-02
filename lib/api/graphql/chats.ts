@@ -307,8 +307,8 @@ export const MUTATION_DELETE_CHAT = () => gql`
 `
 
 export const MUTATION_ADD_FILE = gql`
-  mutation Add_file($file: Upload!) {
-    add_file(input: { file: $file }) {
+  mutation Add_file($file: Upload!, $source: String, $source_ref: String) {
+    add_file(input: { file: $file, source: $source, source_ref: $source_ref }) {
       title
       target_url
     }

@@ -6,6 +6,7 @@ import {getValueFromStorage} from "@/utils/storage/getStorage";
 import { ApolloLink, Observable } from "@apollo/client";
 import { print } from "graphql";
 import { loadErrorMessages, loadDevMessages } from "@apollo/client/dev";
+import { saveSourceLink } from "./saveSource";
 
 // Load detailed error messages in development
 if (__DEV__) {
@@ -189,7 +190,7 @@ const customUploadLink = createCustomUploadLink();
 const authFlowLink = setAuthorizationHeader.concat(resetToken);
 
 const client = new ApolloClient({
-  link: authFlowLink.concat(customUploadLink),
+  link: authFlowLink.concat(saveSourceLink).concat(customUploadLink),
   cache: new InMemoryCache(),
 });
 
