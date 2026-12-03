@@ -91,7 +91,7 @@ android {
         applicationId 'com.betterstacks'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 309
+        versionCode 310
         versionName "3.0.4"
     }
     signingConfigs {
