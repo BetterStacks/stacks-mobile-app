@@ -5,8 +5,17 @@
     <key>EXUpdatesCheckOnLaunch</key>
     <string>ALWAYS</string>
     <key>EXUpdatesEnabled</key>
-    <false/>
+    <true/>
     <key>EXUpdatesLaunchWaitMs</key>
     <integer>0</integer>
+    <key>EXUpdatesRequestHeaders</key>
+    <dict>
+      <key>expo-channel-name</key>
+      <string>production</string>
+    </dict>
+    <key>EXUpdatesRuntimeVersion</key>
+    <string>3.0.4</string>
+    <key>EXUpdatesURL</key>
+    <string>https://u.expo.dev/812e3222-ced8-4683-8628-7ecc1d558da5</string>
   </dict>
 </plist>
