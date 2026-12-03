@@ -14,10 +14,10 @@ import { isNeedRefreshVar, userTokenVar } from "@/lib/apollo/store";
 import { setUserInfo } from "@/lib/apollo/store/handlers";
 import { User } from "@/lib/types/User";
 import client from "@/lib/apollo/client";
-import { useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "expo-router";
 
 export default function SmartCollectionsScreen() {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   const isFocused = useIsFocused();
   

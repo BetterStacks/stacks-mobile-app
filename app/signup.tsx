@@ -29,7 +29,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 const SignupScreen = () => {
 	const [isPasswordSecured, setIsPasswordSecured] = useState(true);
 	const [isConfirmedSecured, setIsConfirmedSecured] = useState(true);
-	const colorScheme = useColorScheme();
+	const colorScheme = useColorScheme() ?? undefined;
 	const isDark = colorScheme === 'dark';
 
 	const [signUp, { loading }] = useMutation(MUTATION_SIGNUP, {

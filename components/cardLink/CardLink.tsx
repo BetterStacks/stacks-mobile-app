@@ -1,6 +1,6 @@
 import {Link} from "@/lib/types/Link";
 import React, {useCallback, useEffect, useRef, useState} from "react";
-import {ColorSchemeName, Image, Linking, Pressable, Text, useColorScheme, View, ViewToken,} from "react-native";
+import {ColorSchemeName, Image, Linking, Pressable, Text, useColorScheme, View, type ListViewToken as ViewToken,} from "react-native";
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Animated, {Easing, useAnimatedStyle, withDelay, withTiming,} from "react-native-reanimated";
 import {styles} from "./CardLinkStyles";
@@ -8,7 +8,7 @@ import {StacksList} from "./StacksList/StacksList";
 import Entypo from '@expo/vector-icons/Entypo';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Feather from '@expo/vector-icons/Feather';
-import {Audio} from 'expo-av';
+import {createSoundAsync, type LegacySound} from '@/lib/audio/legacySound';
 
 import BottomDrawer from "../BottomDrawer/BottomDrawer";
 import EditLinkView from "../BottomDrawer/EditLinkView";
@@ -56,7 +56,7 @@ export const CardLink: React.FC<Props> = ({
   disableTouchEffect = false,
   uniformHeight = false,
 }) => {
-  const deviceColorScheme = useColorScheme();
+  const deviceColorScheme = useColorScheme() ?? undefined;
   const colorScheme = propColorScheme || deviceColorScheme;
   const isDark = colorScheme === 'dark';
 
@@ -68,12 +68,12 @@ export const CardLink: React.FC<Props> = ({
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   
   // Voice note state
-  const [sound, setSound] = useState<Audio.Sound | null>(null);
+  const [sound, setSound] = useState<LegacySound | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackPosition, setPlaybackPosition] = useState(0);
   const [playbackDuration, setPlaybackDuration] = useState(0);
   const playbackPositionRef = useRef(0);
-  const playbackIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const playbackIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isPlaybackFinished = useRef(false);
   const isMounted = useRef(true);
 
@@ -144,11 +144,11 @@ export const CardLink: React.FC<Props> = ({
   // Animation
   const rStyle = useAnimatedStyle(() => {
     const targetValue = viewableItems.value
-      .filter((item) => item.isViewable)
-      .find((viewableItem) => viewableItem.item.id === link.id);
+      .filter((item: ViewToken) => item.isViewable)
+      .find((viewableItem: ViewToken) => viewableItem.item.id === link.id);
 
     const isVisible = Boolean(targetValue);
-    const currentIndex = viewableItems.value.findIndex((el) => {
+    const currentIndex = viewableItems.value.findIndex((el: ViewToken) => {
       if (targetValue) {
         return el.index === targetValue.index;
       } else {
@@ -368,7 +368,7 @@ export const CardLink: React.FC<Props> = ({
         try {
           setIsPlaying(true); // Set loading state
           
-          const { sound: newSound } = await Audio.Sound.createAsync(
+          const { sound: newSound } = await createSoundAsync(
             { uri: link.target_url },
             { shouldPlay: true },
             (status) => {

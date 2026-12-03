@@ -1,4 +1,4 @@
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { GoogleSignin, isSuccessResponse } from "@react-native-google-signin/google-signin";
 import { useState } from "react";
 // import temporaryUserPicStorage from "shared/utils/helpers/TemporaryUserPicStorage";
 
@@ -20,7 +20,7 @@ export const useGoogleSignIn = (
             });
             setIsConfigured(true);
         }
-        const isSignedIn = await GoogleSignin.isSignedIn();
+        const isSignedIn = GoogleSignin.hasPreviousSignIn();
         let idToken = "";
         let image = "";
         let googleName = "";
@@ -29,9 +29,12 @@ export const useGoogleSignIn = (
         if (!isSignedIn) {
             try {
                 await GoogleSignin.hasPlayServices();
-                const userInfo = await GoogleSignin.signIn();
-
-                console.log(userInfo)
+                const response = await GoogleSignin.signIn();
+                if (!isSuccessResponse(response)) {
+                    // The person closed the Google sign-in sheet.
+                    return;
+                }
+                const userInfo = response.data;
 
                 googleName =
                     userInfo.user.name ||

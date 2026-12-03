@@ -1,3 +1,4 @@
+import type {ComponentRef} from 'react';
 import React, {useEffect, useRef, useState} from "react";
 import {
 	ActivityIndicator,
@@ -62,13 +63,13 @@ const initialValue = {
 
 const AddPageView = ({ onBack, onClose, onSuccess, selectedCollectionId }: Props) => {
 	const router = useRouter();
-	const colorScheme = useColorScheme();
+	const colorScheme = useColorScheme() ?? undefined;
 	const [title, setTitle] = useState("");
 	const [selectedCollections, setSelectedCollections] = useState<string[]>(
 		selectedCollectionId ? [selectedCollectionId] : []
 	);
 	const [isCollectionsExpanded, setIsCollectionsExpanded] = useState(false);
-	const inputRef = useRef<TextInput>(null);
+	const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 	const [repositoryId, setRepositoryId] = useState<string | null>(null);
 
 	useEffect(() => {

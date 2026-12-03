@@ -45,7 +45,7 @@ type Props = {
 // type NavigationProps = NavigationProp<RootStackParamList>;
 
 const EditLinkView = ({ onBack, onClose, link, onSuccess }: Props) => {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   // const navigation = useNavigation<NavigationProps>();
   const [selectedCollections, setSelectedCollections] = useState<string[]>(
@@ -362,9 +362,9 @@ const EditLinkView = ({ onBack, onClose, link, onSuccess }: Props) => {
           onPress={handleAIChatPress}
           activeOpacity={0.8}
         >
-          <AntDesign name="rocket1" size={16} color={Colors.TextColor.MainColor} />
+          <AntDesign name="rocket" size={16} color={Colors.TextColor.MainColor} />
           <Text style={styles.aiButtonText}>Chat with AI</Text>
-          <AntDesign name="message1" size={14} color={Colors.TextColor.MainColor} />
+          <AntDesign name="message" size={14} color={Colors.TextColor.MainColor} />
         </TouchableOpacity>
       </View>
       */}

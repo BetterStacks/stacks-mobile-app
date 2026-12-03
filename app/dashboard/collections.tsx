@@ -13,7 +13,7 @@ import {
 import Animated, {interpolate, useAnimatedStyle, useSharedValue, withTiming,} from "react-native-reanimated";
 import {SafeAreaView} from "react-native-safe-area-context";
 import AntDesign from "@expo/vector-icons/AntDesign";
-import {useFocusEffect, useIsFocused} from "@react-navigation/native";
+import {useFocusEffect, useIsFocused} from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {SELECTED_WORKSPACE_ID_KEY} from "@/lib/constants";
 import {useQuery} from "@apollo/client";
@@ -47,7 +47,7 @@ interface CollectionItemProps {
 }
 
 export default function CollectionsScreen() {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -464,7 +464,7 @@ export default function CollectionsScreen() {
         <View style={localStyles.searchContainer}>
           <View style={isDark ? localStyles.searchWrapper__dark : localStyles.searchWrapper}>
             <AntDesign
-              name="search1"
+              name="search"
               size={16}
               color={isDark ? "#8F8F8F" : "#666"}
               style={localStyles.searchIcon}

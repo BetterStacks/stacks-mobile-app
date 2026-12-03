@@ -12,7 +12,7 @@ import metrics from "./design/metrics";
 
 export const ReminderModal = () => {
   const { isVisible, linkId } = useReactiveVar(isReminderModalVisibleVar);
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   
   const [dateTime, setDateTime] = useState(new Date());

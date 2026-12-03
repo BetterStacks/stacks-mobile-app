@@ -22,7 +22,7 @@ const BottomDrawer = ({
   customContent,
   selectedCollectionId,
 }: Props) => {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   
   // const navigation = useNavigation<TAfterAuthStackNavigationProp>();
   const [isAddLinkView, setIsAddLinkView] = useState(false);

@@ -19,7 +19,7 @@ import {Toast} from "toastify-react-native";
 import {reviewTriggerService} from "@/lib/services/reviewTriggerService";
 
 export const CreateCollectionScreen = () => {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   const [title, setTitle] = useState("");
   const [organizationSessionId, setOrganizationSessionId] = useState<string | null>(null);

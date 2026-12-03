@@ -1,3 +1,4 @@
+import type {ComponentRef} from 'react';
 import React, {useEffect, useRef, useState} from "react";
 import {
 	ActivityIndicator,
@@ -30,14 +31,14 @@ type Props = {
 };
 
 const AddLinkView = ({ onBack, onClose, onSuccess, selectedCollectionId }: Props) => {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   // const navigation = useNavigation<TCollectionsStackNavigationProp>();
   const [url, setUrl] = useState("");
   const [selectedCollections, setSelectedCollections] = useState<string[]>(
     selectedCollectionId ? [selectedCollectionId] : []
   );
   const [isCollectionsExpanded, setIsCollectionsExpanded] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [repositoryId, setRepositoryId] = useState<string | null>(null);
 
   useEffect(() => {

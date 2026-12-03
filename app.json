@@ -2,7 +2,7 @@
   "expo": {
     "name": "Stacks",
     "slug": "stacks",
-    "version": "3.0.4",
+    "version": "3.0.5",
     "orientation": "portrait",
     "icon": "./assets/png/stacks-app-icon.png",
     "scheme": "betterstacks",
@@ -44,7 +44,8 @@
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
-      ]
+      ],
+      "versionCode": 311
     },
     "web": {
       "bundler": "metro",
@@ -75,7 +76,12 @@
       "@react-native-firebase/auth",
       "@react-native-google-signin/google-signin",
       "react-native-video",
-      "expo-audio"
+      "expo-audio",
+      "@react-native-community/datetimepicker",
+      "expo-font",
+      "expo-status-bar",
+      "expo-video",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

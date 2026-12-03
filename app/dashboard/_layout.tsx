@@ -8,7 +8,7 @@ import TabBarBackground from "@/components/ui/TabBarBackground";
 import {Colors as colors} from "@/components/design/colors";
 
 export default function DashboardLayout() {
-	const colorScheme = useColorScheme();
+	const colorScheme = useColorScheme() ?? undefined;
 	const isDark = colorScheme === 'dark';
 
 	return (

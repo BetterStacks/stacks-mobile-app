@@ -5,7 +5,7 @@ import {StyleSheet, useColorScheme, View} from 'react-native';
 import {Stack} from 'expo-router';
 
 export default function QuickLinksPage() {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
 
   return (

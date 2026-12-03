@@ -10,9 +10,10 @@ import Social
 import UIKit
 
 class ShareViewController: UIViewController {
-  let hostAppGroupIdentifier = "group.com.betterstacks"
-  let shareProtocol = "betterstacks"
-  let sharedKey = "betterstacksShareKey"
+  let hostAppGroupIdentifier: String = "group.com.betterstacks"
+  let shareProtocol: String = "betterstacks"
+  let sharedKey: String = "betterstacksShareKey"
+  let hideView: Bool = true
   var sharedMedia: [SharedMediaFile] = []
   var sharedWebUrl: [WebUrl] = []
   var sharedText: [String] = []
@@ -22,14 +23,27 @@ class ShareViewController: UIViewController {
   let urlContentType: String = UTType.url.identifier
   let propertyListType: String = UTType.propertyList.identifier
   let fileURLType: String = UTType.fileURL.identifier
+  let pkpassContentType: String = "com.apple.pkpass"
   let pdfContentType: String = UTType.pdf.identifier
+  let vcardContentType: String = "public.vcard"
 
   override func viewDidLoad() {
     super.viewDidLoad()
+    if hideView {
+      view.backgroundColor = .clear
+      view.isOpaque = false
+      handleViewLoad()
+    }
   }
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    if !hideView {
+      handleViewLoad()
+    }
+  }
+
+  private func handleViewLoad() {
     Task {
       guard let extensionContext = self.extensionContext,
         let content = extensionContext.inputItems.first as? NSExtensionItem,
@@ -43,8 +57,12 @@ class ShareViewController: UIViewController {
           await handleImages(content: content, attachment: attachment, index: index)
         } else if attachment.hasItemConformingToTypeIdentifier(videoContentType) {
           await handleVideos(content: content, attachment: attachment, index: index)
+        } else if attachment.hasItemConformingToTypeIdentifier(vcardContentType) {
+          await handleVCard(content: content, attachment: attachment, index: index) 
         } else if attachment.hasItemConformingToTypeIdentifier(fileURLType) {
           await handleFiles(content: content, attachment: attachment, index: index)
+        } else if attachment.hasItemConformingToTypeIdentifier(pkpassContentType) {
+          await handlePkPass(content: content, attachment: attachment, index: index)
         } else if attachment.hasItemConformingToTypeIdentifier(pdfContentType) {
           await handlePdf(content: content, attachment: attachment, index: index)
         } else if attachment.hasItemConformingToTypeIdentifier(propertyListType) {
@@ -57,6 +75,33 @@ class ShareViewController: UIViewController {
           NSLog("[ERROR] content type not handle !\(String(describing: content))")
           dismissWithError(message: "content type not handle \(String(describing: content)))")
         }
+      }
+    }
+  }
+
+  private func handleVCard(content: NSExtensionItem, attachment: NSItemProvider, index: Int) async {
+    Task.detached {
+      do {
+        if let url = try? await attachment.loadItem(forTypeIdentifier: self.vcardContentType) as? URL {
+          // ensure a .vcf file extension so mime resolves properly
+          let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".vcf")
+          _ = Self.copyFile(at: url, to: tmp)
+          Task { @MainActor in
+            await self.handleFileURL(content: content, url: tmp, index: index)
+          }
+        } else if let data = try? await attachment.loadItem(forTypeIdentifier: self.vcardContentType) as? Data {
+          let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".vcf")
+          try data.write(to: tmp)
+          Task { @MainActor in
+            await self.handleFileURL(content: content, url: tmp, index: index)
+          }
+        } else {
+          NSLog("[ERROR] Cannot load vcard content !\(String(describing: content))")
+          await self.dismissWithError(message: "Cannot load vCard content \(String(describing: content))")
+        }
+      } catch {
+        NSLog("[ERROR] handleVCard exception: \(error.localizedDescription)")
+        await self.dismissWithError(message: "vCard error: \(error.localizedDescription)")
       }
     }
   }
@@ -149,22 +194,83 @@ class ShareViewController: UIViewController {
     }
   }
 
-  private func handleImages(content: NSExtensionItem, attachment: NSItemProvider, index: Int) async
-  {
-    Task.detached {
-      if let item = try? await attachment.loadItem(forTypeIdentifier: self.imageContentType) {
-        Task { @MainActor in
+  private func handlePkPass(content: NSExtensionItem, attachment: NSItemProvider, index: Int) async {
+      Task.detached {
+          NSLog("[DEBUG] Attempting to handle pkpass file for item \(index)")
+          NSLog("[DEBUG] Available type identifiers: \(attachment.registeredTypeIdentifiers)")
+  
+          do {
+              if let url = try await attachment.loadItem(forTypeIdentifier: self.pkpassContentType) as? URL {
+                  NSLog("[DEBUG] Successfully loaded pkpass as URL: \(url.absoluteString)")
+                  NSLog("[DEBUG] URL path: \(url.path), isFileURL: \(url.isFileURL)")
+                  await self.handleFileURL(content: content, url: url, index: index)
+  
+              } else if let data = try await attachment.loadItem(forTypeIdentifier: self.pkpassContentType) as? Data {
+                  NSLog("[DEBUG] Successfully loaded pkpass as Data, size: \(data.count) bytes")
+                  let tempFileName = UUID().uuidString + ".pkpass"
+                  let tempFileURL = FileManager.default.temporaryDirectory.appendingPathComponent(tempFileName)
+  
+                  // Writing data to a file is I/O, keep it off the main thread.
+                  try data.write(to: tempFileURL)
+                  NSLog("[DEBUG] Saved pkpass data to temporary file: \(tempFileURL.path)")
+  
+                  // Handle the newly created temporary file URL.
+                  await self.handleFileURL(content: content, url: tempFileURL, index: index)
+  
+              } else {
+                  // If it's neither URL nor Data, it's unexpected for pkpassContentType.
+                  NSLog("[ERROR] Cannot load pkpass content: Item was neither URL nor Data for type \(self.pkpassContentType). Attachment: \(attachment)")
+                  // Ensure dismissWithError runs on the main thread if it interacts with UI
+                  Task { @MainActor in
+                      self.dismissWithError(message: "Cannot load pkpass content (unexpected data type).")
+                  }
+              }
+          } catch {
+              // Catch errors from loadItem or data.write
+              NSLog("[ERROR] Exception when handling pkpass: \(error.localizedDescription)")
+              // Ensure dismissWithError runs on the main thread if it interacts with UI
+              Task { @MainActor in
+                  self.dismissWithError(message: "Error processing pkpass: \(error.localizedDescription)")
+              }
+          }
+      }
+  }
 
+
+  private func handleImages(content: NSExtensionItem, attachment: NSItemProvider, index: Int) async {
+    Task.detached {
+      do {
+        let item = try await attachment.loadItem(forTypeIdentifier: self.imageContentType)
+        
+        Task { @MainActor in
           var url: URL? = nil
+          
           if let dataURL = item as? URL {
             url = dataURL
           } else if let imageData = item as? UIImage {
             url = self.saveScreenshot(imageData)
+            if url == nil {
+              NSLog("[ERROR] handleImages: saveScreenshot returned nil")
+            }
+          } else if let data = item as? Data {
+            if let image = UIImage(data: data) {
+              url = self.saveScreenshot(image)
+            } else {
+              NSLog("[ERROR] handleImages: Failed to create UIImage from Data")
+            }
+          } else {
+            NSLog("[ERROR] handleImages: Item is unexpected type: \(type(of: item))")
+          }
+
+          guard let safeURL = url else {
+            NSLog("[ERROR] handleImages: Failed to get URL for image item")
+            self.dismissWithError(message: "Failed to process image")
+            return
           }
 
           var pixelWidth: Int? = nil
           var pixelHeight: Int? = nil
-          if let imageSource = CGImageSourceCreateWithURL(url! as CFURL, nil) {
+          if let imageSource = CGImageSourceCreateWithURL(safeURL as CFURL, nil) {
             if let imageProperties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil)
               as Dictionary?
             {
@@ -185,16 +291,18 @@ class ShareViewController: UIViewController {
           }
 
           // Always copy
-          let fileName = self.getFileName(from: url!, type: .image)
-          let fileExtension = self.getExtension(from: url!, type: .image)
-          let fileSize = self.getFileSize(from: url!)
-          let mimeType = url!.mimeType(ext: fileExtension)
+          let fileName = self.getFileName(from: safeURL, type: .image)
+          let fileExtension = self.getExtension(from: safeURL, type: .image)
+          let fileSize = self.getFileSize(from: safeURL)
+          let mimeType = safeURL.mimeType(ext: fileExtension)
           let newName = "\(UUID().uuidString).\(fileExtension)"
           let newPath = FileManager.default
             .containerURL(
               forSecurityApplicationGroupIdentifier: self.hostAppGroupIdentifier)!
             .appendingPathComponent(newName)
-          let copied = self.copyFile(at: url!, to: newPath)
+          
+          let copied = Self.copyFile(at: safeURL, to: newPath)
+          
           if copied {
             self.sharedMedia.append(
               SharedMediaFile(
@@ -210,30 +318,54 @@ class ShareViewController: UIViewController {
             userDefaults?.synchronize()
             self.redirectToHostApp(type: .media)
           }
-
         }
-      } else {
-        NSLog("[ERROR] Cannot load image content !\(String(describing: content))")
-        await self.dismissWithError(
-          message: "Cannot load image content \(String(describing: content))")
+      } catch {
+        NSLog("[ERROR] handleImages: Exception loading image item: \(error)")
+        await self.dismissWithError(message: "Cannot load image content: \(error.localizedDescription)")
       }
     }
   }
 
   private func documentDirectoryPath() -> URL? {
-    let path = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
-    return path.first
+    let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
+    
+    if let firstPath = paths.first {
+      _ = FileManager.default.fileExists(atPath: firstPath.path)
+      return firstPath
+    } else {
+      return nil
+    }
   }
 
   private func saveScreenshot(_ image: UIImage) -> URL? {
-    var screenshotURL: URL? = nil
-    if let screenshotData = image.pngData(),
-      let screenshotPath = documentDirectoryPath()?.appendingPathComponent("screenshot.png")
-    {
-      try? screenshotData.write(to: screenshotPath)
-      screenshotURL = screenshotPath
+    guard let screenshotData = image.pngData() else {
+      return nil
     }
-    return screenshotURL
+    
+    // Try using the app group container instead of documents directory
+    guard let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: self.hostAppGroupIdentifier) else {
+      return nil
+    }
+    
+    let fileName = "screenshot_\(UUID().uuidString).png"
+    let screenshotPath = containerURL.appendingPathComponent(fileName)
+    
+    do {
+      try screenshotData.write(to: screenshotPath)
+
+      let fileExists = FileManager.default.fileExists(atPath: screenshotPath.path)
+      
+      if fileExists {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: screenshotPath.path)
+        _ = attributes?[.size] as? Int ?? 0
+      }
+      
+      return screenshotPath
+    } catch {
+      NSLog("[ERROR] saveScreenshot: Failed to write screenshot: \(error)")
+      NSLog("[ERROR] saveScreenshot: Error details: \(error.localizedDescription)")
+      return nil
+    }
   }
 
   private func handleVideos(content: NSExtensionItem, attachment: NSItemProvider, index: Int) async
@@ -253,7 +385,7 @@ class ShareViewController: UIViewController {
             .containerURL(
               forSecurityApplicationGroupIdentifier: self.hostAppGroupIdentifier)!
             .appendingPathComponent(newName)
-          let copied = self.copyFile(at: url, to: newPath)
+          let copied = Self.copyFile(at: url, to: newPath)
           if copied {
             guard
               let sharedFile = self.getSharedMediaFile(
@@ -324,7 +456,7 @@ class ShareViewController: UIViewController {
       .containerURL(
         forSecurityApplicationGroupIdentifier: self.hostAppGroupIdentifier)!
       .appendingPathComponent(newName)
-    let copied = self.copyFile(at: url, to: newPath)
+    let copied = Self.copyFile(at: url, to: newPath)
     if copied {
       self.sharedMedia.append(
         SharedMediaFile(
@@ -358,7 +490,8 @@ class ShareViewController: UIViewController {
   }
 
   private func redirectToHostApp(type: RedirectType) {
-    let url = URL(string: "\(shareProtocol)://dataUrl=\(sharedKey)#\(type)")!
+    let nonce = UUID().uuidString
+    let url = URL(string: "\(shareProtocol)://dataUrl=\(sharedKey)?nonce=\(nonce)#\(type)")!
     var responder = self as UIResponder?
 
     while responder != nil {
@@ -398,6 +531,7 @@ class ShareViewController: UIViewController {
         ex = "MP4"
       case .file:
         ex = "TXT"
+        if url.lastPathComponent.lowercased().contains("pkpass") { ex = "pkpass" }
       }
     }
     return ex ?? "Unknown"
@@ -421,7 +555,7 @@ class ShareViewController: UIViewController {
     }
   }
 
-  func copyFile(at srcURL: URL, to dstURL: URL) -> Bool {
+  nonisolated static func copyFile(at srcURL: URL, to dstURL: URL) -> Bool {
     do {
       if FileManager.default.fileExists(atPath: dstURL.path) {
         try FileManager.default.removeItem(at: dstURL)
@@ -590,6 +724,7 @@ internal let mimeTypes = [
   "cco": "application/x-cocoa",
   "jardiff": "application/x-java-archive-diff",
   "jnlp": "application/x-java-jnlp-file",
+  "pkpass": "application/vnd.apple.pkpass",
   "run": "application/x-makeself",
   "pl": "application/x-perl",
   "pm": "application/x-perl",
@@ -635,6 +770,7 @@ internal let mimeTypes = [
   "asf": "video/x-ms-asf",
   "wmv": "video/x-ms-wmv",
   "avi": "video/x-msvideo",
+  "vcf": "text/vcard",
 ]
 
 extension URL {

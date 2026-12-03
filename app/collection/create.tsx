@@ -5,7 +5,7 @@ import {StyleSheet, TouchableOpacity, useColorScheme} from 'react-native';
 import {AntDesign} from '@expo/vector-icons';
 
 export default function CreateCollectionRoute() {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   
   return (
@@ -20,7 +20,7 @@ export default function CreateCollectionRoute() {
               onPress={() => router.back()} 
               style={styles.backButton}
             >
-              <AntDesign name="arrowleft" size={24} color={isDark ? "#FFFFFF" : "black"} />
+              <AntDesign name="arrow-left" size={24} color={isDark ? "#FFFFFF" : "black"} />
             </TouchableOpacity>
           ),
           headerStyle: {

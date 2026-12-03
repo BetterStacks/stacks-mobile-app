@@ -20,7 +20,7 @@ type Props = {
 }
 
 export const AddNewLinkModal = ({isNewLinkModalShown, setIsNewLinkModalShown, link, setLink}: Props) => {
-	const colorScheme = useColorScheme();
+	const colorScheme = useColorScheme() ?? undefined;
 	const isDark = colorScheme === 'dark';
 	
 	// const [isUploadFilesModalVisible, setIsUploadFilesModalVisible] = useState(false);

@@ -3,7 +3,7 @@
 import IoniIcons from '@expo/vector-icons/Ionicons';
 import {SymbolWeight} from 'expo-symbols';
 import React from 'react';
-import {OpaqueColorValue, StyleProp, TextStyle, ViewStyle} from 'react-native';
+import {ColorValue, StyleProp, TextStyle, ViewStyle} from 'react-native';
 
 // Add your SFSymbol to MaterialIcons mappings here.
 const MAPPING = {
@@ -40,9 +40,9 @@ export function IconSymbol({
 }: {
 	name: IconSymbolName;
 	size?: number;
-	color: string | OpaqueColorValue;
+	color: ColorValue;
 	style?: StyleProp<ViewStyle | TextStyle>;
 	weight?: SymbolWeight;
 }) {
-	return <IoniIcons color={color} size={size} name={MAPPING[name]} style={style as TextStyle} />;
+	return <IoniIcons color={color as string} size={size} name={MAPPING[name]} style={style as TextStyle} />;
 }

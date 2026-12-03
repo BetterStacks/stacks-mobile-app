@@ -14,11 +14,11 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import {Swipeable} from "react-native-gesture-handler";
+import Swipeable, {type SwipeableMethods} from "react-native-gesture-handler/ReanimatedSwipeable";
 import {Toast} from "toastify-react-native";
 
 export default function QuickNotesScreen() {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   
   const { loading, error, data, refetch } = useQuery(QUERY_QUICK_NOTES);
@@ -32,7 +32,7 @@ export default function QuickNotesScreen() {
   const fabAnimation = useSharedValue(1);
 
   // Store reference to open swipeable items
-  const swipeableRefs = React.useRef<Map<string, Swipeable>>(new Map());
+  const swipeableRefs = React.useRef<Map<string, SwipeableMethods>>(new Map());
 
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -184,7 +184,7 @@ export default function QuickNotesScreen() {
         >
           <View style={styles.noteHeader}>
             <View style={isDark ? styles.iconContainer_dark : styles.iconContainer}>
-              <AntDesign name="file1" size={16} color={colors.TextColor.LignMainColor} />
+              <AntDesign name="file" size={16} color={colors.TextColor.LignMainColor} />
             </View>
             <Text style={isDark ? styles.noteTitle_dark : styles.noteTitle} numberOfLines={1} ellipsizeMode="tail">
               {title}
@@ -213,7 +213,7 @@ export default function QuickNotesScreen() {
             style={styles.backButton}
             onPress={() => router.back()}
           >
-            <AntDesign name="arrowleft" size={24} color={isDark ? "#FFFFFF" : "#000"} />
+            <AntDesign name="arrow-left" size={24} color={isDark ? "#FFFFFF" : "#000"} />
           </TouchableOpacity>
           <Text style={isDark ? styles.headerTitle_dark : styles.headerTitle}>Quick Notes</Text>
         </View>

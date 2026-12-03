@@ -1,3 +1,4 @@
+import type {ComponentRef} from 'react';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {ColorSchemeName, FlatList, Text, TextInput, View} from 'react-native';
 import {useQuery} from '@apollo/client';
@@ -16,7 +17,7 @@ type AddResourcesDrawerProps = {
 const AddResourcesDrawer = ({ onLinksSelected, selectedLinks, colorScheme }: AddResourcesDrawerProps) => {
   const isDark = colorScheme === 'dark';
   const [searchQuery, setSearchQuery] = useState("");
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const { data: linksData, loading } = useQuery(QUERY_SEARCH_LINKS, {
     variables: {
@@ -63,7 +64,7 @@ const AddResourcesDrawer = ({ onLinksSelected, selectedLinks, colorScheme }: Add
         <Text style={[isDark ? styles.drawerTitle__dark : styles.drawerTitle, { marginBottom: 16, marginTop: 8 }]}>Add resources to context</Text>
 
         <View style={isDark ? styles.searchContainer__dark : styles.searchContainer}>
-          <AntDesign name="search1" size={18} color={isDark ? "#A0B3BC" : "#6B7280"} style={styles.searchIcon} />
+          <AntDesign name="search" size={18} color={isDark ? "#A0B3BC" : "#6B7280"} style={styles.searchIcon} />
           <TextInput
             ref={inputRef}
             style={isDark ? styles.searchInput__dark : styles.searchInput}

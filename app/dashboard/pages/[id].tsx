@@ -10,7 +10,7 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 
 const IndividualPage = () => {
 	const [token, setToken] = React.useState<string | null>(null);
-	const colorScheme = useColorScheme();
+	const colorScheme = useColorScheme() ?? undefined;
 	const isDark = colorScheme === 'dark';
 	const router = useRouter();
 	const {id} = useLocalSearchParams();
@@ -33,7 +33,7 @@ const IndividualPage = () => {
 					onPress={() => router.back()}
 				>
 					<AntDesign 
-						name="arrowleft" 
+						name="arrow-left" 
 						size={22} 
 						color={isDark ? "#AAAAAA" : "#555555"} 
 					/>

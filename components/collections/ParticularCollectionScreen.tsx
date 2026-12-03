@@ -13,7 +13,7 @@ export const ParticularCollectionScreen = () => {
   const params = useLocalSearchParams<{ collectionId: string, id: string }>();
   const collectionId = params.collectionId || params.id;
   const [isBottomDrawerVisible, setIsBottomDrawerVisible] = useState(false);
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
 
   const { data: collectionsLinksData, loading } = useQuery(
