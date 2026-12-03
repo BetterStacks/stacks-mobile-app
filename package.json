@@ -68,6 +68,7 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-native": "0.76.9",
+    "react-native-blob-util": "0.21.2",
     "react-native-bouncy-checkbox": "4.1.2",
     "react-native-deck-swiper": "2.0.17",
     "react-native-device-info": "14.0.4",
