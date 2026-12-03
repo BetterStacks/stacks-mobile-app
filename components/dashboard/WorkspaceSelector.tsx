@@ -1,7 +1,7 @@
 import React, {useMemo, useState} from "react";
 import {styles} from "@/components/dashboard/HomeScreenStyles";
 import {useQuery} from "@apollo/client";
-import {Modal, Text, TouchableOpacity, useColorScheme, View} from "react-native";
+import {Modal, ScrollView, Text, TouchableOpacity, useColorScheme, useWindowDimensions, View} from "react-native";
 import Entypo from "@expo/vector-icons/Entypo";
 import {QUERY_USER_REPOSITORIES} from "@/lib/api/graphql/queries";
 
@@ -13,6 +13,7 @@ export const WorkspaceSelector = ({
   onSelect: (workspace: string) => void;
 }) => {
   const colorScheme = useColorScheme();
+  const { height: windowHeight } = useWindowDimensions();
   const [isModalVisible, setIsModalVisible] = useState(false);
   const { data: repositoriesData, loading } = useQuery(QUERY_USER_REPOSITORIES);
 
@@ -60,7 +61,16 @@ export const WorkspaceSelector = ({
           activeOpacity={1}
           onPress={() => setIsModalVisible(false)}
         >
-          <View style={colorScheme === 'dark' ? styles.modalContent__dark : styles.modalContent}>
+          <View
+            // Keep taps inside the list from closing the picker, and cap its height so long
+            // workspace lists scroll instead of running off the bottom of the screen.
+            onStartShouldSetResponder={() => true}
+            style={[
+              colorScheme === 'dark' ? styles.modalContent__dark : styles.modalContent,
+              { maxHeight: windowHeight - 160 },
+            ]}
+          >
+            <ScrollView bounces={false} keyboardShouldPersistTaps="handled">
             {workspaces.map((workspace, index) => (
               <TouchableOpacity
                 key={index}
@@ -90,6 +100,7 @@ export const WorkspaceSelector = ({
                 </Text>
               </TouchableOpacity>
             ))}
+            </ScrollView>
           </View>
         </TouchableOpacity>
       </Modal>
