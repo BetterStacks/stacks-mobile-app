@@ -32,7 +32,7 @@ interface QuickNote {
 }
 
 export default function QuickNoteEditorScreen() {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   
   const { id } = useLocalSearchParams();
@@ -259,7 +259,7 @@ export default function QuickNoteEditorScreen() {
             style={styles.headerButton}
             onPress={() => router.back()}
           >
-            <AntDesign name="arrowleft" size={24} color={isDark ? "#FFFFFF" : "#000"} />
+            <AntDesign name="arrow-left" size={24} color={isDark ? "#FFFFFF" : "#000"} />
           </TouchableOpacity>
           
           <Text style={isDark ? styles.headerTitle_dark : styles.headerTitle}>

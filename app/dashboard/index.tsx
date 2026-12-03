@@ -18,7 +18,7 @@ import Animated, {
 import {SafeAreaView} from "react-native-safe-area-context";
 import AntDesign from "@expo/vector-icons/AntDesign";
 import {router} from "expo-router";
-import {useIsFocused} from "@react-navigation/native";
+import {useIsFocused} from "expo-router";
 import {styles} from "@/components/dashboard/HomeScreenStyles";
 import BottomDrawer from "@/components/BottomDrawer/BottomDrawer";
 import {StatusBar} from "expo-status-bar";
@@ -31,7 +31,7 @@ export default function DashboardHomeScreen() {
   const { data: quickLinksData } = useQuery(QUERY_QUICK_LINKS);
   const { data: stacksData } = useQuery(QUERY_STACKS);
 
-  let colorScheme = useColorScheme()
+  let colorScheme = useColorScheme() ?? undefined
 
   const scrollY = useSharedValue(0);
   const lastScrollY = useSharedValue(0);
@@ -344,7 +344,7 @@ export default function DashboardHomeScreen() {
 
   return (
       <SafeAreaView style={colorScheme === 'light' ? styles.container : styles.container__dark}>
-        {isFocused && <StatusBar backgroundColor={colors.TextColor.LignMainColor} style="light" />}
+        {isFocused && <StatusBar style="light" />}
         <View style={colorScheme === 'light' ? styles.container : styles.container__dark}>
           <Animated.ScrollView
               onScroll={scrollHandler}
@@ -380,7 +380,7 @@ export default function DashboardHomeScreen() {
                     onPress={handleSearchPress}
                 >
                   <View style={styles.searchIconContainer}>
-                    <AntDesign name="search1" size={20} color="#FFFFFF" />
+                    <AntDesign name="search" size={20} color="#FFFFFF" />
                   </View>
                   <Text style={styles.searchPlaceholder}>
                     Search links, notes, highlights...

@@ -1,3 +1,4 @@
+import type {ComponentRef} from 'react';
 import React, {useEffect, useRef, useState} from "react";
 import {
 	Dimensions,
@@ -17,9 +18,9 @@ const { width } = Dimensions.get("window");
 
 export default function OnboardingScreen() {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const scrollViewRef = useRef<ScrollView>(null);
-  const autoAdvanceTimer = useRef<NodeJS.Timeout | null>(null);
-  const colorScheme = useColorScheme();
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const autoAdvanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
 
   const slides = [
@@ -149,7 +150,7 @@ export default function OnboardingScreen() {
 
   return (
     <View style={isDark ? styles.container_dark : styles.container}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={isDark ? "#0A0A0A" : "#FFFFFF"} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
       {/* CHECK FOR THE PRESENCE OF TOKEN */}
       <TokenCheck />

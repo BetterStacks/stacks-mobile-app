@@ -28,7 +28,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {SELECTED_WORKSPACE_ID_KEY, SELECTED_WORKSPACE_KEY,} from "@/lib/constants";
 import {Link} from "@/lib/types/Link";
 import {MUTATION_SUBSCRIBE_NOTIFICATION} from "@/lib/api/graphql/mutations";
-import {useIsFocused} from "@react-navigation/native";
+import {useIsFocused} from "expo-router";
 import {clearUserInfo} from "@/utils/storage/setToStorage";
 import {StacksCarousel} from "@/components/stacksCarousel/stacksCarousel";
 import {HomeScreenContent} from "@/components/homeScreenContent/HomeScreenContent";
@@ -42,7 +42,7 @@ import FileUploadView from "@/components/FileUploadView";
 import BottomSheet, {BottomSheetView} from "@gorhom/bottom-sheet";
 
 export default function AllLinksScreen() {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   
   // Bottom sheet setup

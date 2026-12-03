@@ -12,7 +12,7 @@ export const WorkspaceSelector = ({
   selectedWorkspace: string;
   onSelect: (workspace: string) => void;
 }) => {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const { height: windowHeight } = useWindowDimensions();
   const [isModalVisible, setIsModalVisible] = useState(false);
   const { data: repositoriesData, loading } = useQuery(QUERY_USER_REPOSITORIES);

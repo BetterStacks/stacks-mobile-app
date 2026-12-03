@@ -1,3 +1,4 @@
+import type {ComponentRef} from 'react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, useColorScheme, Share, Animated as RNAnimated, Pressable, Platform, Image } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
@@ -111,7 +112,7 @@ const extractTextScript = `
 export default function WebViewScreen() {
   const { url, title } = useLocalSearchParams<{ url: string; title: string }>();
   const router = useRouter();
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<ComponentRef<typeof WebView>>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [canGoBack, setCanGoBack] = useState(false);
@@ -124,7 +125,7 @@ export default function WebViewScreen() {
   const [showTtsPlayer, setShowTtsPlayer] = useState(false);
   
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
 
   const decodedUrl = decodeURIComponent(url);

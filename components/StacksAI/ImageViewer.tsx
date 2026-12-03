@@ -13,7 +13,7 @@ import {
   ColorSchemeName,
 } from "react-native";
 import { AntDesign } from "@expo/vector-icons";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import * as MediaLibrary from "expo-media-library";
 import { useMutation } from "@apollo/client";
 import { MUTATION_ADD_FILE } from "@/lib/api/graphql/mutations";
@@ -250,7 +250,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
               justifyContent: "center",
             }}
           >
-            <AntDesign name="sharealt" size={18} color="white" />
+            <AntDesign name="share-alt" size={18} color="white" />
             <Text style={{ color: "white", marginLeft: 8, fontWeight: "600" }}>
               Share
             </Text>
@@ -274,7 +274,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
               <ActivityIndicator size="small" color="white" />
             ) : (
               <>
-                <AntDesign name="cloudupload" size={18} color="white" />
+                <AntDesign name="cloud-upload" size={18} color="white" />
                 <Text
                   style={{ color: "white", marginLeft: 8, fontWeight: "600" }}
                 >

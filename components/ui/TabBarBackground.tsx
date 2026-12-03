@@ -2,7 +2,7 @@ import React from 'react';
 import {ColorSchemeName, StyleSheet, View} from 'react-native';
 
 // This is a shim for web and Android where the tab bar is generally opaque.
-export default function TabBarBackground({colorScheme}: {colorScheme: ColorSchemeName}) {
+export default function TabBarBackground({colorScheme}: {colorScheme?: ColorSchemeName}) {
   return (
     <View 
       style={colorScheme === 'light' ? styles.background : styles.background__dark} 

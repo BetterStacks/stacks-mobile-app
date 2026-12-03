@@ -17,7 +17,7 @@ export const AfterSaveButtons: React.FC<Props> = ({
   linkId,
   handleSubmitChanges,
 }) => {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
 
   const handleCheckboxPress = useCallback(

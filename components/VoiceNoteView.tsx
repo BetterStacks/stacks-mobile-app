@@ -12,7 +12,7 @@ import {
 	View
 } from 'react-native';
 import {ArrowLeft, Pause, Play, RefreshCw} from 'lucide-react-native';
-import {Audio, InterruptionModeAndroid, InterruptionModeIOS} from 'expo-av';
+import {requestRecordingPermissionsAsync, setAudioModeAsync} from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import Animated, {
 	Extrapolation,
@@ -22,7 +22,7 @@ import Animated, {
 	withSpring,
 } from 'react-native-reanimated';
 import {Recorder, type RecorderRef, type RecordInfo} from '@lodev09/expo-recorder';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import client from "@/lib/apollo/client";
 import {Toast} from "toastify-react-native";
 import {getValueFromStorage} from '@/utils/storage/getStorage';
@@ -41,7 +41,7 @@ const RECORDING_INDICATOR_COLOR = '#d72d66';
 const RECORDING_INDICATOR_SCALE = 0.5;
 
 const VoiceNoteView = ({ onBack, onClose, onSuccess }: Props) => {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   
   const [isRecording, setIsRecording] = useState(false);
@@ -61,7 +61,7 @@ const VoiceNoteView = ({ onBack, onClose, onSuccess }: Props) => {
       try {
         console.log("Requesting audio recording permissions");
         
-        const { status } = await Audio.requestPermissionsAsync();
+        const { status } = await requestRecordingPermissionsAsync();
         console.log("Permission status:", status);
         setHasPermission(status === 'granted');
         
@@ -92,21 +92,20 @@ const VoiceNoteView = ({ onBack, onClose, onSuccess }: Props) => {
     try {
       // Configure audio mode with updated settings
       if (Platform.OS === 'ios') {
-        await Audio.setAudioModeAsync({
-          allowsRecordingIOS: true,
-          playsInSilentModeIOS: true,
-          staysActiveInBackground: false,
-          interruptionModeIOS: InterruptionModeIOS.DoNotMix,
-          interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
+        await setAudioModeAsync({
+          allowsRecording: true,
+          playsInSilentMode: true,
+          shouldPlayInBackground: false,
+          interruptionMode: 'doNotMix',
+          interruptionModeAndroid: 'doNotMix',
         });
       } else {
-        await Audio.setAudioModeAsync({
-          allowsRecordingIOS: true,
-          playsInSilentModeIOS: true,
-          staysActiveInBackground: false,
-          interruptionModeIOS: InterruptionModeIOS.DoNotMix,
-          interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
-          shouldDuckAndroid: true,
+        await setAudioModeAsync({
+          allowsRecording: true,
+          playsInSilentMode: true,
+          shouldPlayInBackground: false,
+          interruptionMode: 'doNotMix',
+          interruptionModeAndroid: 'doNotMix',
         });
       }
       console.log("Audio mode configured successfully");
@@ -140,7 +139,7 @@ const VoiceNoteView = ({ onBack, onClose, onSuccess }: Props) => {
   const toggleRecording = async () => {
     if (!hasPermission) {
       console.log("No permission to record");
-      const { status } = await Audio.requestPermissionsAsync();
+      const { status } = await requestRecordingPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert("Permission Required", "Microphone permission is needed to record audio.");
         return;
@@ -203,13 +202,12 @@ const VoiceNoteView = ({ onBack, onClose, onSuccess }: Props) => {
       } else {
         console.log("Starting playback");
         // Configure audio for playback
-        await Audio.setAudioModeAsync({
-          allowsRecordingIOS: false,
-          playsInSilentModeIOS: true,
-          staysActiveInBackground: false,
-          interruptionModeIOS: InterruptionModeIOS.DoNotMix,
-          interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
-          shouldDuckAndroid: false,
+        await setAudioModeAsync({
+          allowsRecording: false,
+          playsInSilentMode: true,
+          shouldPlayInBackground: false,
+          interruptionMode: 'doNotMix',
+          interruptionModeAndroid: 'doNotMix',
         });
         
         await recorderRef.current?.startPlayback();

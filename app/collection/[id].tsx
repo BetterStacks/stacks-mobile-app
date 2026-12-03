@@ -59,7 +59,7 @@ export default function CollectionScreen() {
               onPress={() => router.back()} 
               style={{ marginLeft: 10, marginRight: 16 }}
             >
-              <AntDesign name="arrowleft" size={24} color="black" />
+              <AntDesign name="arrow-left" size={24} color="black" />
             </TouchableOpacity>
           ),
           headerRight: () => (

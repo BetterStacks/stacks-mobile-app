@@ -11,7 +11,7 @@ export default function CollectionScreen() {
   const params = useLocalSearchParams<{ title: string, emoji: string, id: string }>();
   const [currentTitle, setCurrentTitle] = useState(params.title || 'Collection');
   const [isEditDrawerVisible, setIsEditDrawerVisible] = useState(false);
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   
   const handleEditPress = () => {
@@ -54,7 +54,7 @@ export default function CollectionScreen() {
               onPress={() => router.back()} 
               style={{ marginLeft: 10, marginRight: 16 }}
             >
-              <AntDesign name="arrowleft" size={24} color={isDark ? "#FFFFFF" : "black"} />
+              <AntDesign name="arrow-left" size={24} color={isDark ? "#FFFFFF" : "black"} />
             </TouchableOpacity>
           ),
           headerRight: () => (

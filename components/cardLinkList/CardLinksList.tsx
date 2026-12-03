@@ -13,7 +13,7 @@ import {
 	useColorScheme,
 	View,
 	ViewStyle,
-	ViewToken,
+	type ListViewToken as ViewToken,
 } from "react-native";
 import FastImage from "react-native-fast-image";
 import {useSharedValue} from "react-native-reanimated";
@@ -76,7 +76,7 @@ export const CardLinksList: React.FC<Props> = ({
   colorScheme: propColorScheme,
   isSearchResults = false,
 }) => {
-  const deviceColorScheme = useColorScheme();
+  const deviceColorScheme = useColorScheme() ?? undefined;
   const colorScheme = propColorScheme || deviceColorScheme;
   const isDark = colorScheme === 'dark';
   
@@ -108,7 +108,7 @@ export const CardLinksList: React.FC<Props> = ({
         contentContainerStyle={isDark ? styles.container__dark : styles.container}
         onViewableItemsChanged={onViewableItemsChanged}
         onEndReached={onEndReached}
-        data={showList ? links : null}
+        data={showList ? links ?? undefined : undefined}
         bounces
         refreshControl={
           <RefreshControl 
@@ -125,7 +125,7 @@ export const CardLinksList: React.FC<Props> = ({
               currentPage={currentPage!}
               colorScheme={colorScheme}
             />
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => (
           <CardLink
@@ -204,7 +204,7 @@ export const BottomSheetList: React.FC<Props> = ({
   currentPage,
   colorScheme: propColorScheme,
 }) => {
-  const deviceColorScheme = useColorScheme();
+  const deviceColorScheme = useColorScheme() ?? undefined;
   const colorScheme = propColorScheme || deviceColorScheme;
   const isDark = colorScheme === 'dark';
   

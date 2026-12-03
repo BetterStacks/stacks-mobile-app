@@ -37,9 +37,9 @@ const EmptyState = ({
 }: EmptyStateProps) => {
   const isDark = colorScheme === 'dark';
   const suggestions = [
-    { text: "What are some productivity tips?", icon: "bulb1" as const },
-    { text: "How can I improve my focus?", icon: "eyeo" as const },
-    { text: "Give me time management advice", icon: "clockcircleo" as const },
+    { text: "What are some productivity tips?", icon: "bulb" as const },
+    { text: "How can I improve my focus?", icon: "eye" as const },
+    { text: "Give me time management advice", icon: "clock-circle" as const },
     { text: "Help me organize my day better", icon: "calendar" as const }
   ];
 

@@ -4,6 +4,8 @@
   <dict>
     <key>EXUpdatesCheckOnLaunch</key>
     <string>ALWAYS</string>
+    <key>EXUpdatesEnableBsdiffPatchSupport</key>
+    <true/>
     <key>EXUpdatesEnabled</key>
     <true/>
     <key>EXUpdatesLaunchWaitMs</key>
@@ -14,7 +16,7 @@
       <string>production</string>
     </dict>
     <key>EXUpdatesRuntimeVersion</key>
-    <string>3.0.4</string>
+    <string>3.0.5</string>
     <key>EXUpdatesURL</key>
     <string>https://u.expo.dev/812e3222-ced8-4683-8628-7ecc1d558da5</string>
   </dict>

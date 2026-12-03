@@ -1,3 +1,4 @@
+import type {ComponentRef} from 'react';
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import {
 	KeyboardAvoidingView,
@@ -38,14 +39,14 @@ import {useChats} from "@/hooks/useChats";
 import {Chat} from "@/lib/api/graphql/chats";
 
 export default function StacksAIScreen() {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   const { data: userData } = useQuery(QUERY_USER);
   const hasAPIKey = userData?.user?.ai_tokens?.length > 0;
   const aiToken = userData?.user?.ai_tokens?.[0];
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState("");
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const inputAnimation = useSharedValue(1);
   const [isLoading, setIsLoading] = useState(false);
   const [isResourcesDrawerVisible, setIsResourcesDrawerVisible] = useState(false);
@@ -556,7 +557,7 @@ export default function StacksAIScreen() {
     <SafeAreaView style={isDark ? styles.container__dark : styles.container}>
       <View style={isDark ? styles.header__dark : styles.header}>
         <View style={styles.headerTitle}>
-          <AntDesign name="message1" size={16} color={isDark ? "#A0B3BC" : "#555"} style={{marginRight: 7}} />
+          <AntDesign name="message" size={16} color={isDark ? "#A0B3BC" : "#555"} style={{marginRight: 7}} />
           <Text style={isDark ? styles.headerTitleText__dark : styles.headerTitleText}>Stacks AI</Text>
         </View>
         <View style={styles.headerActions}>
@@ -568,7 +569,7 @@ export default function StacksAIScreen() {
               ]} 
               onPress={handleShowViewContext}
             >
-              <AntDesign name="paperclip" size={18} color={isDark ? "#A0B3BC" : "#333"} />
+              <AntDesign name="paper-clip" size={18} color={isDark ? "#A0B3BC" : "#333"} />
               <View style={styles.badgeContainer}>
                 <Text style={styles.badgeText}>{selectedLinks.length}</Text>
               </View>
@@ -751,7 +752,7 @@ export default function StacksAIScreen() {
                   onPress={handleSend}
                   disabled={!inputText || isLoading}>
                   <AntDesign
-                    name="arrowup"
+                    name="arrow-up"
                     size={18}
                     color={
                       inputText && !isLoading
@@ -774,7 +775,7 @@ export default function StacksAIScreen() {
                 <TouchableOpacity
                   style={[isDark ? styles.actionButton__dark : styles.actionButton, { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, width: 'auto' }]}
                   onPress={handlePickFiles}>
-                  <AntDesign name="paperclip" size={14} color={isDark ? "#A0B3BC" : "#666"} />
+                  <AntDesign name="paper-clip" size={14} color={isDark ? "#A0B3BC" : "#666"} />
                   <Text style={{ marginLeft: 6, fontSize: 14, color: isDark ? "#A0B3BC" : "#666", fontWeight: '500' }}>Attach</Text>
                 </TouchableOpacity>
               </View>

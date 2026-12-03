@@ -12,7 +12,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import {Colors} from "@/components/design/colors";
 
 export default function RecallScreen() {
-    const colorScheme = useColorScheme();
+    const colorScheme = useColorScheme() ?? undefined;
     const isDark = colorScheme === 'dark';
     const [currentIndex, setCurrentIndex] = useState(0);
     const [completedLinks, setCompletedLinks] = useState(0);

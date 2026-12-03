@@ -19,7 +19,7 @@ type Props = {
 };
 
 const EditCollectionView = ({ onBack, onClose, collection, onSuccess }: Props) => {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === 'dark';
   const [title, setTitle] = useState(collection.title);
   const [organizationSessionId, setOrganizationSessionId] = useState<string | null>(null);

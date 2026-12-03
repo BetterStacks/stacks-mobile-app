@@ -29,7 +29,7 @@ const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
   const [confirmText, setConfirmText] = useState("");
   const [deleteAccount, { loading }] = useMutation(MUTATION_DELETE_ACCOUNT);
   const router = useRouter();
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const isDark = colorScheme === "dark";
 
   const requiredText = "Yes, delete me";

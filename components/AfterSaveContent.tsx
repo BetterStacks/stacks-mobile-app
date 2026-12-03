@@ -26,7 +26,7 @@ const AfterSaveContentHeader = ({
 }: {
 	handleCloseModal: () => void;
 }) => {
-	const colorScheme = useColorScheme();
+	const colorScheme = useColorScheme() ?? undefined;
 	const isDark = colorScheme === 'dark';
 	
 	return (
@@ -44,7 +44,7 @@ export const AfterSaveContent: React.FC<AfterSaveContentProps> = ({
 	newLinkData,
 	closeParent
 }) => {
-	const colorScheme = useColorScheme();
+	const colorScheme = useColorScheme() ?? undefined;
 	const isDark = colorScheme === 'dark';
 	
 	const [notes, setNotes] = useState("");
@@ -211,7 +211,7 @@ export const AfterSaveContent: React.FC<AfterSaveContentProps> = ({
 						onPress={handleCollectionButtonPress}>
 						<View style={styles.collectionButtonContent}>
 							<View style={styles.collectionIconContainer}>
-								<AntDesign name="addfolder" size={20} color="#FFB74D" />
+								<AntDesign name="folder-add" size={20} color="#FFB74D" />
 							</View>
 							<Text style={isDark ? styles.collectionText_dark : styles.collectionText}>
 								{selectedCollections.length > 0
@@ -229,7 +229,7 @@ export const AfterSaveContent: React.FC<AfterSaveContentProps> = ({
 						<View style={isDark ? styles.collectionsContainer_dark : styles.collectionsContainer}>
 							<View style={isDark ? styles.searchContainer_dark : styles.searchContainer}>
 								<View style={isDark ? styles.searchInputWrapper_dark : styles.searchInputWrapper}>
-									<AntDesign name="search1" size={16} color={isDark ? "#666666" : "#999999"} style={styles.searchIcon} />
+									<AntDesign name="search" size={16} color={isDark ? "#666666" : "#999999"} style={styles.searchIcon} />
 									<TextInput
 										style={isDark ? styles.searchInput_dark : styles.searchInput}
 										placeholder="Search collections..."
@@ -327,7 +327,7 @@ export const AfterSaveContent: React.FC<AfterSaveContentProps> = ({
 						<View style={isDark ? styles.repositoriesContainer_dark : styles.repositoriesContainer}>
 							<View style={isDark ? styles.searchContainer_dark : styles.searchContainer}>
 								<View style={isDark ? styles.searchInputWrapper_dark : styles.searchInputWrapper}>
-									<AntDesign name="search1" size={16} color={isDark ? "#666666" : "#999999"} style={styles.searchIcon} />
+									<AntDesign name="search" size={16} color={isDark ? "#666666" : "#999999"} style={styles.searchIcon} />
 									<TextInput
 										style={isDark ? styles.searchInput_dark : styles.searchInput}
 										placeholder="Search workspaces..."

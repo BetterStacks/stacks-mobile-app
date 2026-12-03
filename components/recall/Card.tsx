@@ -1,4 +1,4 @@
-import {ColorSchemeName, StyleSheet, useWindowDimensions, ViewToken} from 'react-native';
+import {ColorSchemeName, StyleSheet, useWindowDimensions, type ListViewToken as ViewToken} from 'react-native';
 import React from 'react';
 import Animated, {
 	interpolate,

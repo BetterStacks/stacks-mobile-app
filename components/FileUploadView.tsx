@@ -3,7 +3,7 @@ import {ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, useColo
 import {useMutation} from "@apollo/client";
 import * as DocumentPicker from "expo-document-picker";
 import {File, Upload, X} from "lucide-react-native";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import {MUTATION_UPLOAD_USER_FILES} from "@/lib/api/graphql/mutations";
 import client from "@/lib/apollo/client";
 import {Toast} from "toastify-react-native";
@@ -26,7 +26,7 @@ type Props = {
 const FILE_SIZE_LIMIT = 20 * 1024 * 1024; // 20MB limit
 
 const FileUploadView = ({ onBack, onClose, onSuccess, fileType = "document" }: Props) => {
-  const colorScheme = useColorScheme();
+  const colorScheme = useColorScheme() ?? undefined;
   const [files, setFiles] = useState<FileObject[]>([]);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isCompressing, setIsCompressing] = useState<boolean>(false);

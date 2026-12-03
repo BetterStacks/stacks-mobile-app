@@ -1,9 +1,10 @@
+import type {ComponentRef} from 'react';
 import {ActivityIndicator, StyleSheet, TextInput, TouchableOpacity, useColorScheme, View} from "react-native";
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import AntDesign from '@expo/vector-icons/AntDesign';
 import {useLazyQuery} from "@apollo/client";
 import {interpolate, useAnimatedStyle, useSharedValue, withTiming,} from "react-native-reanimated";
-import {useIsFocused, useNavigation} from "@react-navigation/native";
+import {useIsFocused, useNavigation} from "expo-router";
 import {QUERY_LINKS} from "@/lib/api/graphql/queries";
 import CommonInput from "@/components/CommonInput";
 import {Colors} from "@/components/design/colors";
@@ -12,10 +13,10 @@ import {CardLinksList} from "@/components/cardLinkList/CardLinksList";
 import {reviewTriggerService} from "@/lib/services/reviewTriggerService";
 
 const SearchScreen = () => {
-	const colorScheme = useColorScheme();
+	const colorScheme = useColorScheme() ?? undefined;
 	const isDark = colorScheme === 'dark';
 	const [searchQuery, setSearchQuery] = useState("");
-	const inputRef = useRef<TextInput>(null);
+	const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 	const [loadLinks, { loading: linksLoading, data: linksData }] =
 		useLazyQuery(QUERY_LINKS);
 	const navigation = useNavigation();
@@ -80,7 +81,7 @@ const SearchScreen = () => {
 						onPress={() => navigation.goBack()}
 					>
 						<AntDesign 
-							name="arrowleft" 
+							name="arrow-left" 
 							size={22} 
 							color={isDark ? "#8EACB7" : Colors.TextColor.LignMainColor} 
 						/>
@@ -93,7 +94,7 @@ const SearchScreen = () => {
 							onChangeText={onChangeText}
 							value={searchQuery}
 							isIconNotTouchable={true}
-							iconName={<AntDesign name="search1" size={20} color={isDark ? "#8EACB7" : Colors.TextColor.SecondaryColor} />}
+							iconName={<AntDesign name="search" size={20} color={isDark ? "#8EACB7" : Colors.TextColor.SecondaryColor} />}
 							placeholderTextColor={isDark ? "#8F8F8F" : Colors.TextColor.SecondaryColor}
 							autoFocus={true}
 							returnKeyType="search"

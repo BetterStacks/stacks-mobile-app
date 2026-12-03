@@ -1,3 +1,4 @@
+import type {ComponentRef} from 'react';
 import React, {forwardRef, ReactNode} from 'react';
 import {
 	ColorSchemeName,
@@ -26,7 +27,7 @@ interface Props extends TextInputProps {
     errors?: string;
 }
 
-const CommonInput = forwardRef<TextInput, Props>(({
+const CommonInput = forwardRef<ComponentRef<typeof TextInput>, Props>(({
     iconName,
     secondIconName,
     isSecondIconActive,
@@ -38,7 +39,7 @@ const CommonInput = forwardRef<TextInput, Props>(({
     errors,
     ...props
 }, ref) => {
-    const systemColorScheme = useColorScheme();
+    const systemColorScheme = useColorScheme() ?? undefined;
     const isDark = colorScheme === 'dark' || systemColorScheme === 'dark';
     const hasError = touched && errors;
 
