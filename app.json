@@ -4,7 +4,7 @@
     "slug": "stacks",
     "version": "3.0.4",
     "orientation": "portrait",
-    "icon": "./assets/png/stacks-android-icon.png",
+    "icon": "./assets/png/stacks-app-icon.png",
     "scheme": "betterstacks",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -36,8 +36,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/png/stacks-android-icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/png/stacks-adaptive-foreground.png",
+        "backgroundColor": "#0B3B45"
       },
       "package": "com.betterstacks",
       "googleServicesFile": "./google-services.json",
