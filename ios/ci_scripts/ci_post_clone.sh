@@ -8,7 +8,7 @@ export HOMEBREW_NO_AUTO_UPDATE=1
 brew install node cocoapods
 
 cd "$CI_PRIMARY_REPOSITORY_PATH"
-if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+npm ci --no-audit --no-fund
 
 cd ios
 pod install
