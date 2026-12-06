@@ -243,9 +243,9 @@ export const MUTATION_ADD_FILE = gql`
 `;
 
 export const MUTATION_SUBSCRIBE_NOTIFICATION = gql`
-  mutation ($token: String!, $device_type: String!) {
+  mutation ($token: String!, $device_type: String!, $daily_reminder: Boolean) {
     subscribe_notification_token(
-      input: { token: $token, device_type: $device_type }
+      input: { token: $token, device_type: $device_type, daily_reminder: $daily_reminder }
     )
   }
 `;

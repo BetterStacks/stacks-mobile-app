@@ -649,3 +649,39 @@ export const QUERY_RECALL_LINKS = gql`
 		}
 	}
 `
+
+// Plan and trial status for Home's trial card and the You screen (lib/plan.ts).
+export const QUERY_PLAN_STATUS = gql`
+  query QUERY_PLAN_STATUS {
+    user {
+      id
+      name
+      plan_tier
+      trial_started_at
+      trial_ends_at
+      is_lifetime_customer
+      active_subscriptions {
+        id
+        status
+        plan {
+          name
+        }
+      }
+    }
+  }
+`;
+
+// What the trial did. Its own query so an older backend without the field can't break Home.
+export const QUERY_TRIAL_RECAP = gql`
+  query QUERY_TRIAL_RECAP {
+    user {
+      id
+      trial_recap {
+        saves
+        smart_tagged
+        asks
+        library_total
+      }
+    }
+  }
+`;
