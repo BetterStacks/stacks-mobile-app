@@ -25,6 +25,8 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
 	const [loaded] = useFonts({
 		SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+		// Headings in the redesign (constants/stacksTheme.ts SERIF). SIL Open Font License: assets/fonts/InstrumentSerif-OFL.txt
+		InstrumentSerif: require('../assets/fonts/InstrumentSerif-Regular.ttf'),
 	});
 
 	// Use our custom share intent manager hook
