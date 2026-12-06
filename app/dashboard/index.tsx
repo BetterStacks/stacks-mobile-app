@@ -11,6 +11,7 @@ import {greeting, pickWorthAnotherLook} from '@/lib/plan';
 import {usePlanStatus} from '@/hooks/usePlanStatus';
 import {TrialCard} from '@/components/home/TrialCard';
 import {HomeSave, SaveRow, WorthCard} from '@/components/home/SaveItems';
+import {ReminderOffer} from '@/components/home/ReminderOffer';
 
 /**
  * Home: ask box, the trial card (last week of the trial and two weeks after), what came in
@@ -106,6 +107,8 @@ export default function HomeScreen() {
 						</View>
 					</>
 				)}
+
+				{worth.length > 0 && <ReminderOffer />}
 			</ScrollView>
 		</SafeAreaView>
 	);

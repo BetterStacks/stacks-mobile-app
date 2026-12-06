@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useEffect, useState} from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -20,6 +20,7 @@ import {Toast} from "toastify-react-native";
 import DeleteAccountModal from "@/components/DeleteAccountModal";
 import {PlanCard} from "@/components/plan/PlanCard";
 import {usePlanStatus} from "@/hooks/usePlanStatus";
+import {disablePush, enablePush, isPushOptedIn} from "@/lib/push";
 import {useColorScheme} from "@/hooks/useColorScheme";
 import {useTheme} from "@/contexts/ThemeContext";
 
@@ -39,6 +40,28 @@ export default function ProfileScreen() {
   const isDark = colorScheme === 'dark';
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const plan = usePlanStatus();
+  const [dailyReminder, setDailyReminder] = useState(false);
+
+  useEffect(() => {
+    isPushOptedIn().then(setDailyReminder);
+  }, []);
+
+  const handleToggleReminder = async (on: boolean) => {
+    setDailyReminder(on);
+    try {
+      if (!on) {
+        await disablePush();
+        Toast.success("Daily reminder is off");
+        return;
+      }
+      const ok = await enablePush();
+      setDailyReminder(ok);
+      Toast.success(ok ? "Daily reminder is on" : "Notifications are off for Stacks in Settings");
+    } catch {
+      setDailyReminder(!on);
+      Toast.error("Couldn't change the daily reminder");
+    }
+  };
 
   const handleToggleTheme = async () => {
     try {
@@ -156,6 +179,22 @@ export default function ProfileScreen() {
               trackColor={{ false: "#767577", true: "#1C4A5A" }}
               thumbColor={isDark ? "#4793E0" : "#f4f3f4"}
               ios_backgroundColor="#3e3e3e"
+            />
+          </View>
+
+          {/* Daily reminder (decision 0012) */}
+          <View style={isDark ? styles.detailItem_dark : styles.detailItem}>
+            <Ionicons name="notifications-outline" size={18} color={isDark ? "#8EACB7" : "#555"} />
+            <Text style={[isDark ? styles.detailText_dark : styles.detailText, styles.settingLabel]}>
+              Daily reminder of a past save
+            </Text>
+            <Switch
+              value={dailyReminder}
+              onValueChange={handleToggleReminder}
+              trackColor={{ false: "#767577", true: "#1C4A5A" }}
+              thumbColor={dailyReminder ? "#4793E0" : "#f4f3f4"}
+              ios_backgroundColor="#3e3e3e"
+              accessibilityLabel="Daily reminder of a past save"
             />
           </View>
 
