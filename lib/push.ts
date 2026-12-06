@@ -1,7 +1,7 @@
 // Daily "Worth another look" reminders (decision 0012). Opt-in only: permission is asked when the
 // person turns reminders on, never at launch. Tokens go to the existing
-// subscribe_notification_token mutation (notification_tokens table). Turning reminders off deletes
-// the device's FCM token; the backend drops tokens that FCM reports as unregistered.
+// subscribe_notification_token mutation with daily_reminder: true (backend DailyResurface). Turning
+// reminders off sends daily_reminder: false and deletes the device's FCM token.
 import {PermissionsAndroid, Platform} from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
@@ -46,7 +46,7 @@ async function register(): Promise<boolean> {
 	const token = await getToken(getMessaging());
 	await client.mutate({
 		mutation: MUTATION_SUBSCRIBE_NOTIFICATION,
-		variables: {token, device_type: Platform.OS === "android" ? "android" : "ios"},
+		variables: {token, device_type: Platform.OS === "android" ? "android" : "ios", daily_reminder: true},
 	});
 	return true;
 }
@@ -60,6 +60,15 @@ export async function enablePush(): Promise<boolean> {
 
 export async function disablePush(): Promise<void> {
 	await AsyncStorage.setItem(OPT_IN_KEY, "0").catch(() => {});
+	try {
+		const token = await getToken(getMessaging());
+		await client.mutate({
+			mutation: MUTATION_SUBSCRIBE_NOTIFICATION,
+			variables: {token, device_type: Platform.OS === "android" ? "android" : "ios", daily_reminder: false},
+		});
+	} catch {
+		// Offline: deleting the token below still stops delivery.
+	}
 	try {
 		await deleteToken(getMessaging());
 	} catch {
