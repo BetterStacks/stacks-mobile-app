@@ -1,6 +1,7 @@
 import {Tabs} from "expo-router";
 import React from "react";
 import {useColorScheme} from "react-native";
+import {useSafeAreaInsets} from "react-native-safe-area-context";
 
 import {HapticTab} from "@/components/HapticTab";
 import {IconSymbol} from "@/components/ui/IconSymbol";
@@ -10,6 +11,9 @@ import {Colors as colors} from "@/components/design/colors";
 export default function DashboardLayout() {
 	const colorScheme = useColorScheme() ?? undefined;
 	const isDark = colorScheme === 'dark';
+	// Android 15+ draws the app behind the system navigation bar, so the tab bar must grow by the
+	// bottom inset. On iPhones the inset is 34, which keeps the old height of 85.
+	const {bottom} = useSafeAreaInsets();
 
 	return (
 		<Tabs
@@ -24,7 +28,7 @@ export default function DashboardLayout() {
 					color: isDark ? "#FFFFFF" : undefined,
 				},
 				tabBarStyle: {
-					height: 85,
+					height: 51 + bottom,
 					paddingTop: 15,
 					borderTopColor: isDark ? "#262626" : undefined,
 					borderTopWidth: isDark ? 0 : undefined,
