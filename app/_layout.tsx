@@ -149,6 +149,7 @@ function AppContent({
 					/>
 					<Stack.Screen name="dashboard" options={{ headerShown: false }} />
 					<Stack.Screen name="web-view" options={{ headerShown: false }} />
+					<Stack.Screen name="save/[id]" options={{ headerShown: false }} />
 					<Stack.Screen name="+not-found" />
 				</Stack>
 				<StatusBar style="auto" />

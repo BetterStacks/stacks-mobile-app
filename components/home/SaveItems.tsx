@@ -4,6 +4,7 @@ import {router} from 'expo-router';
 import {FileText, Linkedin, PlayCircle} from 'lucide-react-native';
 import {useStacksTheme} from '@/constants/stacksTheme';
 import {savedWhen} from '@/lib/plan';
+import {openSave} from '@/lib/navigation/openSave';
 import {displayTitle, saveKind, sourceLabel} from '@/lib/saves';
 
 export type HomeSave = {
@@ -15,19 +16,6 @@ export type HomeSave = {
 	is_user_page?: boolean | null;
 	user_page?: {id: string} | null;
 };
-
-/** Opens a save the way the rest of the app does: a page in the page editor, anything else in the in-app browser. */
-export function openSave(s: HomeSave) {
-	if (s.is_user_page && s.user_page?.id) {
-		router.push(`/dashboard/pages/${s.user_page.id}` as any);
-		return;
-	}
-	if (!s.target_url) return;
-	router.push({
-		pathname: '/web-view',
-		params: {url: encodeURIComponent(s.target_url), title: encodeURIComponent(displayTitle(s))},
-	} as any);
-}
 
 function Thumb({s, size}: {s: HomeSave; size: {width: number | '100%'; height: number}}) {
 	const {c, radius} = useStacksTheme();
@@ -60,7 +48,7 @@ export function SaveRow({s}: {s: HomeSave}) {
 		<Pressable
 			accessibilityRole="link"
 			accessibilityLabel={`${title}, ${meta}`}
-			onPress={() => openSave(s)}
+			onPress={() => openSave(router, s.id)}
 			style={({pressed}) => [
 				styles.row,
 				{backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.md, opacity: pressed ? 0.85 : 1},
@@ -84,7 +72,7 @@ export function WorthCard({s}: {s: HomeSave}) {
 		<Pressable
 			accessibilityRole="link"
 			accessibilityLabel={`${title}, ${meta}`}
-			onPress={() => openSave(s)}
+			onPress={() => openSave(router, s.id)}
 			style={({pressed}) => [
 				styles.card,
 				{backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.md, opacity: pressed ? 0.85 : 1},

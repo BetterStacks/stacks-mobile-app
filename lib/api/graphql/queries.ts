@@ -685,3 +685,65 @@ export const QUERY_TRIAL_RECAP = gql`
     }
   }
 `;
+
+// One save for the detail screen (app/save/[id].tsx). extracted_text is per-save on the backend:
+// ask for it here, never on lists.
+export const QUERY_SAVE_DETAIL = gql`
+  query QUERY_SAVE_DETAIL($id: ID!) {
+    link(id: $id) {
+      id
+      title
+      target_url
+      description
+      notes
+      summary
+      tags
+      read_time
+      domain
+      created_at
+      source_saved_at
+      heart_count
+      can_edit
+      image_url
+      link_content
+      extracted_text
+      collections {
+        id
+        name: title
+      }
+      is_user_page
+      user_page {
+        id
+        content
+      }
+      is_quick_note
+      quick_note {
+        id
+        content
+      }
+      is_voice_note
+      voice_note {
+        id
+        file_url
+      }
+      is_uploaded_file
+      uploaded_file {
+        id
+        file_url
+        filename
+        category
+      }
+    }
+  }
+`;
+
+// Collections for "Add to collection" on the detail screen.
+export const QUERY_COLLECTION_PICKER = gql`
+  query QUERY_COLLECTION_PICKER {
+    collections {
+      id
+      title
+      emoji
+    }
+  }
+`;

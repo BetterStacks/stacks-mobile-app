@@ -507,3 +507,13 @@ export const MUTATION_ADD_USER_PAGE = gql`
     }
   }
 `
+
+// Hearts (backend decisions/0018): delta 1..20 per call, quick taps batched (lib/hearts.ts).
+export const MUTATION_HEART_LINK = gql`
+  mutation Heart_link($link_id: ID!, $delta: Int) {
+    heart_link(input: { link_id: $link_id, delta: $delta }) {
+      id
+      heart_count
+    }
+  }
+`;

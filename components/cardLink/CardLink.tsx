@@ -13,6 +13,7 @@ import {createSoundAsync, type LegacySound} from '@/lib/audio/legacySound';
 import BottomDrawer from "../BottomDrawer/BottomDrawer";
 import EditLinkView from "../BottomDrawer/EditLinkView";
 import {useRouter} from "expo-router";
+import {openSave} from "@/lib/navigation/openSave";
 import {reviewTriggerService} from "@/lib/services/reviewTriggerService";
 
 // Static variable to track the currently playing note
@@ -99,7 +100,13 @@ export const CardLink: React.FC<Props> = ({
     if (link.is_voice_note) {
       return;
     }
-    
+
+    // A tap opens the save's detail screen (app/save/[id].tsx); "Open original" there goes on to
+    // the page, file or in-app browser. The book icon still opens the in-app browser directly.
+    if (openSave(router, link.id)) {
+      return;
+    }
+
     const extension = getFileExtension(targetUrl);
     if (fileTypes.includes(extension)) {
       setPdfViewerVisible(targetUrl);
@@ -118,7 +125,7 @@ export const CardLink: React.FC<Props> = ({
       return;
     }
     Linking.openURL(targetUrl);
-  }, [targetUrl, setPdfViewerVisible, setVideoPlayerUri, setImageUri, link.is_voice_note, isSearchResult]);
+  }, [targetUrl, setPdfViewerVisible, setVideoPlayerUri, setImageUri, link.is_voice_note, link.id, isSearchResult, router]);
 
   const handleReaderPress = useCallback((e: any) => {
     e.stopPropagation();

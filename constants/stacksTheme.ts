@@ -24,6 +24,13 @@ export type StacksPalette = {
 	successFg: string;
 	noticeBg: string;
 	noticeFg: string;
+	tagBg: string; // tag chips
+	tagFg: string;
+	collectionBg: string; // collection chips
+	collectionFg: string;
+	noteBg: string; // "Why you saved it" box
+	noteLabel: string;
+	danger: string; // destructive actions (Delete)
 };
 
 export const light: StacksPalette = {
@@ -42,6 +49,13 @@ export const light: StacksPalette = {
 	successFg: '#25603F',
 	noticeBg: '#FBF1DF',
 	noticeFg: '#7A5214',
+	tagBg: '#E8F0F2',
+	tagFg: '#1C4A5A',
+	collectionBg: '#EFE7F7',
+	collectionFg: '#5A3D7A',
+	noteBg: '#FFF6D9',
+	noteLabel: '#8A6A12',
+	danger: '#B3261E',
 };
 
 export const dark: StacksPalette = {
@@ -60,6 +74,13 @@ export const dark: StacksPalette = {
 	successFg: '#8FD0A8',
 	noticeBg: '#3A2E17',
 	noticeFg: '#E8C789',
+	tagBg: '#1E3A42',
+	tagFg: '#9FD0DC',
+	collectionBg: '#33284A',
+	collectionFg: '#CDB8E8',
+	noteBg: '#3A3218',
+	noteLabel: '#E3C46A',
+	danger: '#F2B8B5',
 };
 
 /** Loaded in app/_layout.tsx with useFonts. */
@@ -72,6 +93,8 @@ export const type = {
 	screenTitle: {fontFamily: SERIF, fontSize: 34, lineHeight: 38},
 	sectionTitle: {fontFamily: SERIF, fontSize: 24, lineHeight: 28},
 	cardTitle: {fontFamily: SERIF, fontSize: 23, lineHeight: 26},
+	detailTitle: {fontFamily: SERIF, fontSize: 34, lineHeight: 36},
+	reading: {fontSize: 15, lineHeight: 24},
 	body: {fontSize: 14, lineHeight: 21},
 	itemTitle: {fontSize: 14.5, lineHeight: 19, fontWeight: '500' as const},
 	caption: {fontSize: 12.5, lineHeight: 17},
