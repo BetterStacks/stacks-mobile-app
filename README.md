@@ -1,71 +1,99 @@
-# Welcome to your Expo app 👋
+# Stacks for iOS and Android
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Stacks saves anything from your phone (links, articles, videos, notes, files) and brings it back when it matters. This repository is the source of the Stacks mobile app.
 
-## Get started
+- **Recall** resurfaces past saves so they come back when they are relevant.
+- **Search** finds anything you saved, across your library.
+- **Ask** answers questions from your own saves, with citations.
+- **Share-sheet saving**: send a link or file to Stacks from any app.
 
-1. Install dependencies
+Get the app:
 
-   ```bash
-   npm install
-   ```
+- iOS: [App Store](https://apps.apple.com/us/app/stacks-save-and-share-links/id1602044877)
+- Android: [Google Play](https://play.google.com/store/apps/details?id=com.betterstacks)
+- Web: [app.betterstacks.com](https://app.betterstacks.com)
 
-2. Start the app
+The code is public so anyone can read how the app is built. It is source-available, not open source: see [License](#license).
 
-   ```bash
-    npx expo start
-   ```
+## Tech stack
 
-In the output, you'll find options to open the app in a
+- [Expo](https://expo.dev) SDK 58 with React Native 0.88 (New Architecture enabled)
+- [expo-router](https://docs.expo.dev/router/introduction/) for file-based routing, with typed routes
+- Apollo Client against the Stacks GraphQL API (`https://api.betterstacks.com/graphql`)
+- Firebase Auth with Apple, Google and email sign-in
+- `expo-share-intent` and a native iOS Share Extension for saving from other apps
+- `expo-updates` (EAS Update) for over-the-air JavaScript fixes
+- Jest (`jest-expo` preset) for unit tests
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+The `ios/` and `android/` native projects are committed and are the source of truth for native configuration.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Project layout
 
-## Get a fresh project  
+| Path | What it holds |
+|---|---|
+| `app/` | Screens and routes (expo-router). `app/dashboard/` is the main tab bar: Home, Recall, Ask (`ai.tsx`), Library and You (`profile.tsx`), plus Search and collection screens opened from those tabs. Other routes cover onboarding (`index.tsx`), `signin`, `signup`, a save's detail (`save/[id]`), the page editor (`page/[id]`) and the in-app browser (`web-view`). |
+| `components/` | UI components, grouped by feature (`recall/`, `save/`, `saves/`, `library/`, `home/`, `dashboard/` and others). |
+| `lib/` | App logic with no UI: the GraphQL client and queries (`apollo/`, `api/`), Ask streaming and citations (`ask/`), Recall (`recall/`), library model (`library/`), saving, plans and push notifications. Unit tests live in `lib/__tests__/`. |
+| `hooks/` | React hooks for sign-in, share intents, pagination and plan status. |
+| `constants/stacksTheme.ts` | Design tokens (colors, type, spacing, radii) shared by the redesigned screens through `useStacksTheme()`. |
+| `patches/` | `patch-package` patches applied on install (currently `react-native-modal`). |
+| `ios/` | Xcode project, including the `ShareExtension` target and the Xcode Cloud script in `ios/ci_scripts/`. |
+| `android/` | Gradle project. |
+| `assets/` | Images, icons and fonts. |
 
-When you're ready, run:
+## Run it locally
 
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-
-## Over-the-air updates
-
-From 3.0.4 the app checks Expo's update service (EAS Update) each time it starts and loads the newest update for its channel on the next launch.
-
-**What an update can ship:** JavaScript and TypeScript changes, styles, images and other assets bundled with the JS: most screen and logic fixes.
-
-**What still needs a store build:** anything native. That covers new or upgraded native packages, permissions, `app.json` changes that affect native config, the iOS Share Extension, icons and splash screens, and Expo SDK or React Native upgrades.
-
-**Runtime version rule:** `runtimeVersion` uses the `appVersion` policy, so an update only reaches builds with the same app version (`expo.version` in `app.json`, now 3.0.4). After changing anything native, bump the version and ship a store build. Updates published for the old version keep going only to phones still on it. The version is also written into the native config (`ios/Stacks/Supporting/Expo.plist` `EXUpdatesRuntimeVersion` and `android/app/src/main/res/values/strings.xml` `expo_runtime_version`), so update those two when you bump it.
-
-**Channels:** store builds ask for the `production` channel (set in `Expo.plist` and `AndroidManifest.xml`). `eas.json` also defines `preview` and `development`.
-
-**Publish:**
+You need Node.js and npm, Xcode with CocoaPods for iOS, and Android Studio with an Android SDK for Android. The app talks to the production Stacks API, so you need a Stacks account to sign in; you can create one at [app.betterstacks.com](https://app.betterstacks.com).
 
 ```sh
-eas login                     # once, with the betterstacks Expo account
-eas update --channel production --message "Workspace picker scrolls"
+npm ci                 # installs dependencies and applies patches/
+npx expo run:ios       # builds and runs on the iOS simulator (installs pods on first run)
+npx expo run:android   # builds and runs on an Android emulator or connected device
 ```
 
-Publish to `preview` first when you can, and test on an internal build. If an update crashes at launch, expo-updates falls back to the previous working update on that phone. To pull a bad update for everyone, run `eas update:republish` with an earlier group, or publish a fix.
+These build a development client from the committed native projects. Expo Go is not supported, because the app uses native modules that Expo Go does not include.
+
+## Tests and type checks
+
+```sh
+npx jest               # unit tests (npm test runs Jest in watch mode)
+npx tsc --noEmit       # TypeScript check
+```
+
+The TypeScript check currently reports some known errors in older screens; new code should not add to them.
+
+## Releases
+
+Store builds and over-the-air updates are published by BetterStacks. This section documents how that works.
+
+**Store builds.** iOS builds run on Xcode Cloud; `ios/ci_scripts/ci_post_clone.sh` installs npm and CocoaPods dependencies and sets the build number. Android release bundles are built with Gradle (`cd android && ./gradlew bundleRelease`) and signed with an upload key read from `STACKS_UPLOAD_*` properties in `~/.gradle/gradle.properties`, which are never committed.
+
+**Over-the-air updates.** JavaScript-only fixes ship as EAS Update on the `production` channel. Store builds request that channel (set in `app.json`, `ios/Stacks/Supporting/Expo.plist` and `android/app/src/main/AndroidManifest.xml`), check for an update on every launch and apply it on the next launch. `eas.json` also defines `preview` and `development` channels.
+
+```sh
+eas update --channel production --message "Describe the fix"
+```
+
+An update can change JavaScript, TypeScript, styles and bundled assets. Anything native needs a new store build: new or upgraded native packages, permissions, native config in `app.json`, the iOS Share Extension, icons and splash screens, and Expo SDK or React Native upgrades.
+
+**Runtime version.** `runtimeVersion` in `app.json` is a fixed string pinned to the app version (currently `"4.0.0"`). An update only reaches builds with the same runtime version. When a release changes anything native, bump the app version and the runtime version together, then ship a store build. The value is also written into the native projects, so update all of these:
+
+- `app.json`: `expo.version` and `expo.runtimeVersion`
+- `ios/Stacks/Supporting/Expo.plist`: `EXUpdatesRuntimeVersion`
+- `ios/Stacks/Info.plist` (`CFBundleShortVersionString`) and `MARKETING_VERSION` in `ios/Stacks.xcodeproj/project.pbxproj`
+- `android/app/src/main/res/values/strings.xml`: `expo_runtime_version`
+- `android/app/build.gradle`: `versionName`, and increase `versionCode`
+
+Updates published for an older runtime version keep reaching only the phones still on that build. If an update crashes at launch, `expo-updates` falls back to the previous working update on that phone.
+
+## Contributing and security
+
+Bug reports are welcome; pull requests are not accepted. See [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## License
+
+Stacks for iOS and Android is source-available under the [PolyForm Strict License 1.0.0](LICENSE). You may read and study the code and run it for noncommercial purposes. You may not modify it, redistribute it or use it commercially.
+
+"Stacks" and the Stacks logo are trademarks of BetterStacks.
+
+Copyright (c) 2021–2026 BetterStacks.

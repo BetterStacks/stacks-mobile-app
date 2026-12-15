@@ -110,5 +110,6 @@
     "tailwindcss": "3.3.2",
     "typescript": "~6.0.3"
   },
+  "license": "PolyForm-Strict-1.0.0",
   "private": true
 }
