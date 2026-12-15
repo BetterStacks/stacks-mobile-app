@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from "react";
+import React, {useCallback, useEffect, useRef, useState} from "react";
 import {StyleSheet, useColorScheme, View} from "react-native";
 import {ReactNativeModal} from "react-native-modal";
 import AddLinkView from "./AddLinkView";
@@ -79,9 +79,12 @@ const BottomDrawer = ({
     setIsVoiceNoteView(true);
   };
 
+  // A screen to open once the sheet has closed (see onModalHide).
+  const pendingRoute = useRef<string | null>(null);
+
   const handleNewCollection = useCallback(() => {
+    pendingRoute.current = "/collection/create";
     onClose();
-    router.push("/collection/create");
   }, [onClose]);
 
   // New page: create it right away and open the editor, where the title is typed (no title step first).
@@ -91,7 +94,7 @@ const BottomDrawer = ({
       const repositoryId = await AsyncStorage.getItem(SELECTED_WORKSPACE_ID_KEY).catch(() => null);
       const {data} = await addPage({
         variables: {
-          title: "Untitled",
+          title: "Untitled Document",
           note_content: JSON.stringify(EMPTY_PAGE),
           collection_ids: selectedCollectionId ? [selectedCollectionId] : null,
           repository_ids: repositoryId ? [repositoryId] : null,
@@ -101,8 +104,10 @@ const BottomDrawer = ({
       });
       const id = data?.add_user_page?.id;
       if (!id) throw new Error("no page id");
+      // Open the editor once the sheet has finished closing (onModalHide): iOS drops a push made
+      // while a modal is still dismissing, which left the new page unopened.
+      pendingRoute.current = `/dashboard/pages/${id}`;
       onClose();
-      router.push(`/dashboard/pages/${id}`);
     } catch {
       Toast.error("Couldn't create the page", "bottom");
     }
@@ -127,6 +132,11 @@ const BottomDrawer = ({
       useNativeDriverForBackdrop
       backdropOpacity={0.4}
       propagateSwipe
+      onModalHide={() => {
+        const route = pendingRoute.current;
+        pendingRoute.current = null;
+        if (route) router.push(route as any);
+      }}
     >
       <View style={colorScheme === 'dark' ? styles.content_dark : styles.content}>
         <View style={colorScheme === 'dark' ? styles.indicator_dark : styles.indicator} />
