@@ -134,7 +134,7 @@ export default function SaveDetailScreen() {
 
 	const kind = save ? detailKind(save) : 'link';
 	const title = save ? displayTitle(save) : '';
-	const chips = useMemo(() => buildChips(save?.collections, save?.tags), [save?.collections, save?.tags]);
+	const chips = useMemo(() => buildChips(save?.collections, save?.tags), [save]);
 	const why = save ? whyNote(save) : null;
 	const short = save ? inShort(save) : null;
 	const body = save ? bodyText(save) : null;
