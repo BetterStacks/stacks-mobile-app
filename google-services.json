@@ -1,0 +1,87 @@
+{
+  "project_info": {
+    "project_number": "574408922411",
+    "firebase_url": "https://stacks-259313.firebaseio.com",
+    "project_id": "stacks-259313",
+    "storage_bucket": "stacks-259313.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:574408922411:android:eb9fff20c6e1009446216e",
+        "android_client_info": {
+          "package_name": "com.betterstacks"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "574408922411-42tgh80jm07m056pnfdlrt3g7k47f6af.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.betterstacks",
+            "certificate_hash": "e8f47c72712e1151375ed0838fd414548f08f621"
+          }
+        },
+        {
+          "client_id": "574408922411-5fvesqum8jcf4dr2nn5rdusnl5ejbaat.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.betterstacks",
+            "certificate_hash": "f08aae865fe309342a58ab99da925a51101c833d"
+          }
+        },
+        {
+          "client_id": "574408922411-j0pd8tdrh4uab1gbcbc2hmojn0ojqomn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.betterstacks",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "574408922411-ntm9kp2fb9nrpjboo0vrsqvso37encpr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.betterstacks",
+            "certificate_hash": "8a0f9931e528cb7b929b65b33818fd269f882d6b"
+          }
+        },
+        {
+          "client_id": "574408922411-pv5r4570ia59fo0hv9kf6nhbbsjf27e3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.betterstacks",
+            "certificate_hash": "8668c1bf912ceecba0639ea15212e906266041de"
+          }
+        },
+        {
+          "client_id": "574408922411-81lsl17r4edh2k1il3tlkuubio18r6hk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAPIHtnRJICarcxEe7L6293wbyFemioqI0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "574408922411-6mibbilqs6qtoecohumklv5h4s50bncp.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "574408922411-d1pukptbg1f9d7i6f9lkhcnvo1jbnctj.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.betterstacks"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
