@@ -47,7 +47,7 @@ export function useHearts(linkId: string, serverCount: number | null | undefined
 }
 
 /** The heart with its count, a teal pop on each tap and a small heart that floats up. */
-export function HeartButton({count, onTap}: {count: number; onTap: () => void}) {
+export function HeartButton({count, onTap, size = 21}: {count: number; onTap: () => void; size?: number}) {
 	const {c} = useStacksTheme();
 	const scale = useSharedValue(1);
 	const float = useSharedValue(0);
@@ -76,10 +76,10 @@ export function HeartButton({count, onTap}: {count: number; onTap: () => void}) 
 		>
 			<View>
 				<Animated.View style={[styles.floater, floater]} pointerEvents="none">
-					<Heart size={14} color={c.brandFg} fill={c.brandFg} strokeWidth={1.8} />
+					<Heart size={Math.round(size * 0.66)} color={c.brandFg} fill={c.brandFg} strokeWidth={1.8} />
 				</Animated.View>
 				<Animated.View style={pop}>
-					<Heart size={21} color={c.brandFg} fill={count > 0 ? c.brandFg : 'transparent'} strokeWidth={1.8} />
+					<Heart size={size} color={c.brandFg} fill={count > 0 ? c.brandFg : 'transparent'} strokeWidth={1.8} />
 				</Animated.View>
 			</View>
 			{count > 0 && (
@@ -97,3 +97,9 @@ const styles = StyleSheet.create({
 	count: {fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums']},
 	floater: {position: 'absolute', left: 3.5, top: 3.5},
 });
+
+/** The heart on a save card (components/cardLink/CardLink): same behaviour, smaller. */
+export function CardHeart({linkId, serverCount}: {linkId: string; serverCount: number}) {
+	const {count, tap} = useHearts(linkId, serverCount);
+	return <HeartButton count={count} onTap={tap} size={17} />;
+}

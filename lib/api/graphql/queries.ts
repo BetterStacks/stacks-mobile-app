@@ -19,6 +19,7 @@ export const QUERY_LINKS = gql`
     ) {
       id
       target_url
+      heart_count
       description
       title
       image_url
@@ -193,6 +194,7 @@ export const QUERY_LATEST_SAVES = gql`
     links(page: 1, perPage: $perPage, orderBy: 3) {
       id
       target_url
+      heart_count
       description
       title
       image_url
@@ -247,6 +249,7 @@ export const QUERY_STACK_LINKS = gql`
       links(page: $page, domain: $domain, repositoryId: $repositoryId) {
         id
         target_url
+        heart_count
         description
         title
         image_url
@@ -285,6 +288,7 @@ export const QUERY_STACK_LINKS_RECENT = gql`
       links(recent: true, query: $query, repositoryId: $repositoryId) {
         id
         target_url
+        heart_count
         description
         title
         image_url
@@ -373,6 +377,7 @@ export const QUERY_COLLECTION_LINKS = gql`
       links(page: $page) {
         id
         target_url
+        heart_count
         description
         title
         image_url
@@ -419,6 +424,7 @@ export const QUERY_SEARCH_LINKS = gql`
     links(query: $query, page: $page, domain: $domain) {
       id
       target_url
+      heart_count
       description
       title
       link_content
@@ -634,6 +640,7 @@ export const QUERY_STACK_DETAILS = gql`
         summary
         tags
         target_url
+        heart_count
         title
         updated_at
         viewing_preference
@@ -648,6 +655,7 @@ export const QUERY_RECALL_LINKS = gql`
 		recall_links(perPage: $perPage, page: $page) {
 			id
 			target_url
+			heart_count
 			description
 			title
 			image_url

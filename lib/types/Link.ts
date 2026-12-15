@@ -30,6 +30,8 @@ type UserRepository = {
 };
 
 export type Link = {
+  /** hearts on this save (heart_link); undefined when the query did not ask for it */
+  heart_count?: number | null;
   id: string;
   target_url: string;
   description: string;

@@ -1,6 +1,7 @@
 import {Link} from "@/lib/types/Link";
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import {decodeEntities} from "@/lib/saves";
+import {CardHeart} from "@/components/save/HeartButton";
 import {ColorSchemeName, Image, Linking, Pressable, Text, useColorScheme, View, type ListViewToken as ViewToken,} from "react-native";
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Animated, {Easing, useAnimatedStyle, withDelay, withTiming,} from "react-native-reanimated";
@@ -679,6 +680,11 @@ export const CardLink: React.FC<Props> = ({
                       <Text numberOfLines={2} style={[isDark ? styles.linkTitle__dark : styles.linkTitle, { flex: 1, marginRight: 10 }]}>
                         {decodeEntities(link.title)}
                       </Text>
+                      {typeof link.heart_count === 'number' && (
+                        <View style={{ alignSelf: 'flex-start', marginTop: -10, marginRight: 2 }}>
+                          <CardHeart linkId={String(link.id)} serverCount={link.heart_count} />
+                        </View>
+                      )}
                       <Pressable
                         onPress={handleLongPress}
                         hitSlop={{ top: 10, right: 10, bottom: 10, left: 10 }}
