@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
-import {StyleSheet, useColorScheme, View} from "react-native";
+import {Platform, StyleSheet, useColorScheme, View} from "react-native";
 import {ReactNativeModal} from "react-native-modal";
 import AddLinkView from "./AddLinkView";
 import {setIsSuccessModalVisible, setSuccessModalMessage,} from "@/lib/apollo/store/handlers";
@@ -79,8 +79,13 @@ const BottomDrawer = ({
     setIsVoiceNoteView(true);
   };
 
-  // A screen to open once the sheet has closed (see onModalHide).
+  // A screen to open once the sheet has closed (see onDismiss / onModalHide).
   const pendingRoute = useRef<string | null>(null);
+  const openPending = useCallback(() => {
+    const route = pendingRoute.current;
+    pendingRoute.current = null;
+    if (route) router.push(route as any);
+  }, []);
 
   const handleNewCollection = useCallback(() => {
     pendingRoute.current = "/collection/create";
@@ -132,10 +137,12 @@ const BottomDrawer = ({
       useNativeDriverForBackdrop
       backdropOpacity={0.4}
       propagateSwipe
+      // iOS: onDismiss fires once the native modal is really gone (a push before that is dropped).
+      // onModalHide only means the JS animation ended, so it waits a beat as a fallback (Android has
+      // no onDismiss). openPending runs the route once, whichever comes first.
+      onDismiss={openPending}
       onModalHide={() => {
-        const route = pendingRoute.current;
-        pendingRoute.current = null;
-        if (route) router.push(route as any);
+        if (pendingRoute.current) setTimeout(openPending, Platform.OS === "ios" ? 600 : 0);
       }}
     >
       <View style={colorScheme === 'dark' ? styles.content_dark : styles.content}>
