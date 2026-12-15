@@ -45,8 +45,8 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
     try {
       setIsSaving(true);
 
-      // Request media library permissions
-      const { status } = await MediaLibrary.requestPermissionsAsync();
+      // Saving only needs write access (Google Play's photo and video permissions policy: no read access)
+      const { status } = await MediaLibrary.requestPermissionsAsync(true);
       if (status !== "granted") {
         Alert.alert(
           "Permission denied",
@@ -79,8 +79,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({
       }
 
       // Save to media library
-      const asset = await MediaLibrary.createAssetAsync(fileUri);
-      await MediaLibrary.createAlbumAsync("Stacks AI", asset, false);
+      await MediaLibrary.saveToLibraryAsync(fileUri);
 
       Alert.alert("Success", "Image saved to gallery!");
     } catch (error) {

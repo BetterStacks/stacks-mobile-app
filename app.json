@@ -43,7 +43,7 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
-      "versionCode": 311
+      "versionCode": 313
     },
     "web": {
       "bundler": "metro",
