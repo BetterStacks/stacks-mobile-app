@@ -1,9 +1,13 @@
 import React from 'react';
-import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Image, Pressable, StyleSheet, Text, View, type ListViewToken as ViewToken} from 'react-native';
+import {useSharedValue} from 'react-native-reanimated';
+import {CardLink} from '@/components/cardLink/CardLink';
+import {Link} from '@/lib/types/Link';
 import {router} from 'expo-router';
 import {FileText, Linkedin, PlayCircle} from 'lucide-react-native';
 import {useStacksTheme} from '@/constants/stacksTheme';
 import {savedWhen} from '@/lib/plan';
+import {openSave} from '@/lib/navigation/openSave';
 import {displayTitle, saveKind, sourceLabel} from '@/lib/saves';
 
 export type HomeSave = {
@@ -15,19 +19,6 @@ export type HomeSave = {
 	is_user_page?: boolean | null;
 	user_page?: {id: string} | null;
 };
-
-/** Opens a save the way the rest of the app does: a page in the page editor, anything else in the in-app browser. */
-export function openSave(s: HomeSave) {
-	if (s.is_user_page && s.user_page?.id) {
-		router.push(`/dashboard/pages/${s.user_page.id}` as any);
-		return;
-	}
-	if (!s.target_url) return;
-	router.push({
-		pathname: '/web-view',
-		params: {url: encodeURIComponent(s.target_url), title: encodeURIComponent(displayTitle(s))},
-	} as any);
-}
 
 function Thumb({s, size}: {s: HomeSave; size: {width: number | '100%'; height: number}}) {
 	const {c, radius} = useStacksTheme();
@@ -60,7 +51,7 @@ export function SaveRow({s}: {s: HomeSave}) {
 		<Pressable
 			accessibilityRole="link"
 			accessibilityLabel={`${title}, ${meta}`}
-			onPress={() => openSave(s)}
+			onPress={() => openSave(router, s.id)}
 			style={({pressed}) => [
 				styles.row,
 				{backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.md, opacity: pressed ? 0.85 : 1},
@@ -75,31 +66,34 @@ export function SaveRow({s}: {s: HomeSave}) {
 	);
 }
 
-/** One card in "Worth another look". */
-export function WorthCard({s}: {s: HomeSave}) {
-	const {c, radius} = useStacksTheme();
-	const title = displayTitle(s);
-	const meta = [sourceLabel(s.target_url), `saved ${savedWhen(s.created_at)}`].join(' · ');
+/** Width of a "Worth another look" card; the row scrolls sideways. */
+export const WORTH_CARD_WIDTH = 272;
+
+/**
+ * One card in "Worth another look": the app's own save card (components/cardLink/CardLink), the
+ * same one All links and collections use, at a fixed width so the row can scroll sideways, with
+ * the line saying why it came back above it.
+ */
+export function WorthCard({s, index, reason}: {s: HomeSave; index: number; reason?: string | null}) {
+	const {c} = useStacksTheme();
+	// CardLink fades cards in as they scroll into a list's view; here every card is on screen.
+	const visible = useSharedValue<ViewToken[]>([{item: {id: s.id}, key: String(s.id), index, isViewable: true}]);
 	return (
-		<Pressable
-			accessibilityRole="link"
-			accessibilityLabel={`${title}, ${meta}`}
-			onPress={() => openSave(s)}
-			style={({pressed}) => [
-				styles.card,
-				{backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.md, opacity: pressed ? 0.85 : 1},
-			]}
-		>
-			<Thumb s={s} size={{width: '100%', height: 70}} />
-			<Text numberOfLines={2} style={{fontSize: 13, lineHeight: 17, fontWeight: '500', color: c.ink}}>{title}</Text>
-			<Text numberOfLines={1} style={{fontSize: 12, color: c.muted}}>{meta}</Text>
-		</Pressable>
+		<View style={{width: WORTH_CARD_WIDTH}}>
+			{/* Why Recall brought it back (recall_session's reason_text). */}
+			{reason ? (
+				<Text numberOfLines={1} style={[styles.reason, {color: c.brandFg}]}>
+					{reason}
+				</Text>
+			) : null}
+			<CardLink link={s as unknown as Link} viewableItems={visible} />
+		</View>
 	);
 }
 
 const styles = StyleSheet.create({
 	center: {alignItems: 'center', justifyContent: 'center'},
+	reason: {fontSize: 12.5, lineHeight: 17, fontWeight: '500', marginBottom: 6, paddingHorizontal: 2},
 	row: {flexDirection: 'row', gap: 12, padding: 12, borderWidth: 1},
 	rowText: {flex: 1, minWidth: 0, gap: 3, justifyContent: 'center'},
-	card: {flex: 1, padding: 12, gap: 8, borderWidth: 1},
 });

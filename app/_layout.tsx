@@ -138,7 +138,7 @@ function AppContent({
 		<NavigationThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
 			<ApolloProvider client={client}>
 				<Stack>
-					<Stack.Screen name="index" options={{ headerShown: false }} />
+					<Stack.Screen name="index" options={{ headerShown: false, title: 'Back' }} />
 					<Stack.Screen name="signup" options={{ title: 'Sign Up' }} />
 					<Stack.Screen
 						name="signin"
@@ -149,6 +149,9 @@ function AppContent({
 					/>
 					<Stack.Screen name="dashboard" options={{ headerShown: false }} />
 					<Stack.Screen name="web-view" options={{ headerShown: false }} />
+					<Stack.Screen name="save/[id]" options={{ headerShown: false }} />
+					{/* The previous Ask (files and images on your own key), reachable from the new Ask tab. */}
+					<Stack.Screen name="ask-classic" options={{ title: 'Classic Ask', headerBackTitle: 'Ask' }} />
 					<Stack.Screen name="+not-found" />
 				</Stack>
 				<StatusBar style="auto" />

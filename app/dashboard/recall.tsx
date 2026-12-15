@@ -1,244 +1,448 @@
-import {Pressable, StyleSheet, Text, useColorScheme, View} from 'react-native';
-import React, {useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {StatusBar} from 'expo-status-bar';
+import {useFocusEffect, useRouter} from 'expo-router';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import Animated, {Easing, useAnimatedStyle, useSharedValue, withTiming} from 'react-native-reanimated';
+import {useSharedValue} from 'react-native-reanimated';
+import {useApolloClient} from '@apollo/client';
+import * as Haptics from 'expo-haptics';
+import {ArrowUp, ChevronLeft, Heart, X} from 'lucide-react-native';
+import {Toast} from 'toastify-react-native';
+
 import Card from '@/components/recall/Card';
-import {SystemBars} from 'react-native-edge-to-edge';
-import {useQuery} from "@apollo/client";
-import {QUERY_RECALL_LINKS} from "@/lib/api/graphql/queries";
+import {useStacksTheme} from '@/constants/stacksTheme';
 import {Link} from '@/lib/types/Link';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import {Colors} from "@/components/design/colors";
+import {MUTATION_HEART_LINK} from '@/lib/api/graphql/mutations';
+import {useRecallCards, useRecallFeedback} from '@/hooks/useRecallCards';
+import {askAboutRoute, openSave} from '@/lib/navigation/openSave';
+import {clampHearts, heartFlames, heartLabel, HEART_MAX} from '@/lib/hearts';
+import {displayTitle} from '@/lib/saves';
+import {
+	actionForSwipe,
+	appendNote,
+	cleanNote,
+	dayKey,
+	exitDirection,
+	NEXT_TIME_TEXT,
+	outcomeOf,
+	progressText,
+	RecallAction,
+	summaryText,
+	tally,
+} from '@/lib/recall/actions';
 
+/** Up to 20 a session, as the old Recall pulled (the backend caps a session at 20). */
+const SESSION_SIZE = 20;
+/** Cards behind the current one that are drawn (the stack). */
+const MAX_VISIBLE = 5;
+/** After a heart, the card moves on once the taps stop for this long. */
+const HEART_ADVANCE_MS = 900;
+
+/**
+ * Recall (decisions/0019): up to 20 saves, one at a time, each with why it came back. Under the card:
+ * Let go, heart and Open; below, Ask about this and Add a line on why. Swipe left skips, swipe
+ * right hearts. Every choice goes to recall_feedback, which teaches what comes back and when.
+ * Before the backend has recall_session, the cards are random saves and nothing is sent
+ * (hooks/useRecallCards.ts).
+ */
 export default function RecallScreen() {
-    const colorScheme = useColorScheme() ?? undefined;
-    const isDark = colorScheme === 'dark';
-    const [currentIndex, setCurrentIndex] = useState(0);
-    const [completedLinks, setCompletedLinks] = useState(0);
-    const animatedValue = useSharedValue(0);
-    const MAX = 5;
+	const router = useRouter();
+	const client = useApolloClient();
+	const {c, isDark, type} = useStacksTheme();
+	const recall = useRecallCards<Link>({size: SESSION_SIZE, fallbackPerPage: SESSION_SIZE, fetchPolicy: 'network-only'});
+	const {cards, mode} = recall;
+	const feedback = useRecallFeedback(mode, recall.sessionId);
 
-    // Text animation values
-    const textOpacityAnim = useSharedValue(0);
-    const textTranslateYAnim = useSharedValue(50);
-    
-    // Button animation values
-    const buttonOpacityAnim = useSharedValue(0);
-    const buttonTranslateYAnim = useSharedValue(50);
+	const [currentIndex, setCurrentIndex] = useState(0);
+	const [fling, setFling] = useState<{index: number; dir: 1 | -1} | null>(null);
+	const [actions, setActions] = useState<Record<string, RecallAction[]>>({});
+	const [hearts, setHearts] = useState<Record<string, number>>({});
+	const [notes, setNotes] = useState<Record<string, string>>({});
+	const [noteOpen, setNoteOpen] = useState(false);
+	const [noteText, setNoteText] = useState('');
+	const [savingNote, setSavingNote] = useState(false);
+	const animatedValue = useSharedValue(0);
+	const heartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+	/** Cards a button sent off, so the exit itself is not counted again as a swipe. */
+	const thrown = useRef<Set<string>>(new Set());
 
-    const { data: recallLinks, loading: recallLinksLoading, refetch: refetchRecallLinks } = useQuery(
-        QUERY_RECALL_LINKS,
-        {
-            variables: {
-                perPage: 10,
-                page: 1,
-            },
-            fetchPolicy: "network-only",
-            nextFetchPolicy: "cache-first",
-        },
-    );
+	const total = cards.length;
+	const current = currentIndex < total ? cards[currentIndex] : null;
+	const done = total > 0 && currentIndex >= total;
 
-    const linksData: Link[] = recallLinks?.recall_links || [];
-    
-    const handleRefetch = async () => {
-        try {
-            // Reset animations
-            textOpacityAnim.value = 0;
-            textTranslateYAnim.value = 50;
-            buttonOpacityAnim.value = 0;
-            buttonTranslateYAnim.value = 50;
-            
-            await refetchRecallLinks();
-            // Reset the current index to show the cards from the beginning
-            setCurrentIndex(0);
-            // Keep track of completed links for the message
-            setCompletedLinks(prev => prev + linksData.length);
-        } catch (error) {
-            console.error("Error refetching links:", error);
-        }
-    };
+	// A new set of cards (first load, "Five more now") starts from the top.
+	const cardsKey = cards.map(x => x.link.id).join(',');
+	const loadedDay = useRef<string | null>(null);
+	useEffect(() => {
+		if (cardsKey) loadedDay.current = dayKey(new Date());
+		setCurrentIndex(0);
+		setFling(null);
+		animatedValue.value = 0;
+		thrown.current = new Set();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [cardsKey]);
 
-    const noMoreCards = linksData.length > 0 && currentIndex >= linksData.length;
-    
-    // Start animations when there are no more cards
-    useEffect(() => {
-        if (noMoreCards) {
-            // Text animation - shorter duration
-            textOpacityAnim.value = withTiming(0.9, {
-                duration: 400,
-                easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-            });
-            
-            textTranslateYAnim.value = withTiming(0, {
-                duration: 400,
-                easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-            });
-            
-            // Button animation - longer duration
-            buttonOpacityAnim.value = withTiming(1, {
-                duration: 600,
-                easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-            });
-            
-            buttonTranslateYAnim.value = withTiming(0, {
-                duration: 600,
-                easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-            });
-        }
-    }, [noMoreCards]);
-    
-    // Animated styles for the text
-    const animatedTextStyle = useAnimatedStyle(() => {
-        return {
-            opacity: textOpacityAnim.value,
-            transform: [{ translateY: textTranslateYAnim.value }]
-        };
-    });
-    
-    // Animated styles for the button
-    const animatedButtonStyle = useAnimatedStyle(() => {
-        return {
-            opacity: buttonOpacityAnim.value,
-            transform: [{ translateY: buttonTranslateYAnim.value }]
-        };
-    });
+	// The note box belongs to one card.
+	useEffect(() => {
+		setNoteOpen(false);
+		setNoteText('');
+	}, [currentIndex]);
 
-    return (
-        <GestureHandlerRootView style={{flex: 1}}>
-            <SafeAreaView style={isDark ? styles.container__dark : styles.container}>
-                {/* If you're not using react-native-edge-to-edge, you can remove SystemBars */}
-                <SystemBars style={isDark ? 'dark' : 'light'} />
-                <View style={styles.header}>
-                    <Text style={isDark ? styles.title__dark : styles.title}>Resurface forgotten links</Text>
-                    <Text style={isDark ? styles.subtitle__dark : styles.subtitle}>Glide through a series of links, revisit the favorites, and gently let go of the rest.</Text>
-                </View>
+	useEffect(() => () => {
+		if (heartTimer.current) clearTimeout(heartTimer.current);
+	}, []);
 
-                <View style={styles.cardContainer}>
-                    {noMoreCards ? (
-                        <View style={styles.noCardsContainer}>
-                            <Animated.Text style={[isDark ? styles.noCardsText__dark : styles.noCardsText, animatedTextStyle]}>
-                                You've recalled {linksData.length + completedLinks} links
-                            </Animated.Text>
-                            <Animated.View style={animatedButtonStyle}>
-                                <Pressable 
-                                    style={isDark ? styles.refetchButton__dark : styles.refetchButton} 
-                                    onPress={handleRefetch}
-                                >
-                                    <MaterialIcons name="refresh" size={24} color={isDark ? '#fff' : "#1a1a1a"} />
-                                </Pressable>
-                            </Animated.View>
-                        </View>
-                    ) : (
-                        linksData.map((item: Link, index: number) => {
-                            if (index > currentIndex + MAX || index < currentIndex) {
-                                return null;
-                            }
-                            return (
-                                <Card
-                                    maxVisibleItems={MAX}
-                                    item={item}
-                                    index={index}
-                                    dataLength={linksData.length}
-                                    animatedValue={animatedValue}
-                                    currentIndex={currentIndex}
-                                    setCurrentIndex={setCurrentIndex}
-                                    key={index}
-                                    colorScheme={colorScheme}
-                                />
-                            );
-                        })
-                    )}
-                </View>
-            </SafeAreaView>
-        </GestureHandlerRootView>
-    );
+	const record = useCallback((id: string, action: RecallAction) => {
+		setActions(prev => ({...prev, [id]: [...(prev[id] ?? []), action]}));
+	}, []);
+
+	const heartCount = (link: Link) => clampHearts(hearts[link.id] ?? link.heart_count ?? 0);
+
+	const sendHeart = useCallback(
+		(link: Link) => {
+			const next = clampHearts((hearts[link.id] ?? link.heart_count ?? 0) + 1);
+			setHearts(prev => ({...prev, [link.id]: next}));
+			record(link.id, 'heart');
+			if (mode === 'session') {
+				feedback(link, 'heart').then(res => {
+					if (res?.ok && typeof res.heartCount === 'number') {
+						const server = res.heartCount;
+						setHearts(prev => ({...prev, [link.id]: Math.max(prev[link.id] ?? 0, server)}));
+					}
+				});
+			} else {
+				// No recall_feedback yet: the heart still counts, through heart_link.
+				client.mutate({mutation: MUTATION_HEART_LINK, variables: {link_id: link.id, delta: 1}}).catch(() => {
+					Toast.error("Couldn't save your heart", 'bottom');
+				});
+			}
+		},
+		[client, feedback, hearts, mode, record],
+	);
+
+	const throwCard = useCallback(
+		(action: RecallAction) => {
+			if (!current) return;
+			thrown.current.add(current.link.id);
+			setFling({index: currentIndex, dir: exitDirection(action)});
+		},
+		[current, currentIndex],
+	);
+
+	const act = useCallback(
+		(action: 'let_go' | 'open' | 'ask') => {
+			// Already on its way out (a double tap): do nothing twice.
+			if (!current || thrown.current.has(current.link.id)) return;
+			if (heartTimer.current) clearTimeout(heartTimer.current);
+			const link = current.link;
+			record(link.id, action);
+			void feedback(link, action);
+			if (action === 'open') openSave(router, link.id);
+			if (action === 'ask') router.push(askAboutRoute(link.id) as any);
+			throwCard(action);
+		},
+		[current, feedback, record, router, throwCard],
+	);
+
+	const tapHeart = useCallback(() => {
+		if (!current || thrown.current.has(current.link.id) || heartCount(current.link) >= HEART_MAX) return;
+		Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+		sendHeart(current.link);
+		if (heartTimer.current) clearTimeout(heartTimer.current);
+		heartTimer.current = setTimeout(() => {
+			heartTimer.current = null;
+			throwCard('heart');
+		}, HEART_ADVANCE_MS);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [current, sendHeart, throwCard, hearts]);
+
+	const onSwipe = useCallback(
+		(link: Link, dir: 1 | -1) => {
+			setFling(null);
+			if (thrown.current.has(link.id)) return;
+			if (heartTimer.current) {
+				clearTimeout(heartTimer.current);
+				heartTimer.current = null;
+			}
+			const action = actionForSwipe(dir);
+			if (action === 'heart') sendHeart(link);
+			else {
+				record(link.id, action);
+				void feedback(link, action);
+			}
+		},
+		[feedback, record, sendHeart],
+	);
+
+	const submitNote = async () => {
+		if (!current) return;
+		const line = cleanNote(noteText);
+		if (!line) {
+			setNoteOpen(false);
+			return;
+		}
+		const link = current.link;
+		setSavingNote(true);
+		const res = await feedback(link, 'note', line);
+		setSavingNote(false);
+		if (!res?.ok) {
+			Toast.error("Couldn't add your note", 'bottom');
+			return;
+		}
+		const merged = appendNote(notes[link.id] ?? link.notes, line);
+		setNotes(prev => ({...prev, [link.id]: merged}));
+		const ref = client.cache.identify(link as any);
+		if (ref) client.cache.modify({id: ref, fields: {notes: () => merged}});
+		record(link.id, 'note');
+		setNoteText('');
+		setNoteOpen(false);
+		Toast.success('Added to why you saved it', 'bottom');
+	};
+
+	const fiveMore = () => {
+		setActions({});
+		setHearts({});
+		setNotes({});
+		setCurrentIndex(0);
+		setFling(null);
+		animatedValue.value = 0;
+		thrown.current = new Set();
+		recall.refetch();
+	};
+
+	const fiveMoreRef = useRef(fiveMore);
+	fiveMoreRef.current = fiveMore;
+	// The screen stays mounted as a tab: a session loaded on an earlier day gives way to today's.
+	useFocusEffect(
+		useCallback(() => {
+			if (loadedDay.current && loadedDay.current !== dayKey(new Date())) {
+				loadedDay.current = null;
+				fiveMoreRef.current();
+			}
+		}, []),
+	);
+
+	const goBack = () => (router.canGoBack() ? router.back() : router.replace('/dashboard' as any));
+
+	const shown = useMemo(
+		() => cards.map(card => ({...card.link, notes: notes[card.link.id] ?? card.link.notes, heart_count: hearts[card.link.id] ?? card.link.heart_count})),
+		[cards, notes, hearts],
+	);
+
+	const summary = useMemo(() => {
+		const outcomes = cards.map(card => outcomeOf(actions[card.link.id]));
+		return {
+			text: summaryText(tally(outcomes)),
+			kept: cards.filter((_, i) => outcomes[i] === 'kept').map(x => x.link),
+			letGo: cards.filter((_, i) => outcomes[i] === 'let_go').map(x => x.link),
+		};
+	}, [cards, actions]);
+
+	const count = current ? heartCount(current.link) : 0;
+	const flames = heartFlames(count);
+
+	return (
+		<GestureHandlerRootView style={{flex: 1}}>
+			<SafeAreaView style={[styles.screen, {backgroundColor: c.paper}]} edges={['top']}>
+				<StatusBar style={isDark ? 'light' : 'dark'} />
+				<KeyboardAvoidingView style={{flex: 1}} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+					<View style={styles.header}>
+						<Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} hitSlop={10} style={styles.back}>
+							<ChevronLeft size={24} color={c.ink} strokeWidth={1.8} />
+						</Pressable>
+						<Text accessibilityRole="header" style={[type.screenTitle, {color: c.ink, flex: 1}]}>Recall</Text>
+						{!done && total > 0 && (
+							<Text accessibilityLabel={`Card ${progressText(currentIndex, total)}`} style={[type.caption, {color: c.muted, fontVariant: ['tabular-nums']}]}>
+								{progressText(currentIndex, total)}
+							</Text>
+						)}
+					</View>
+
+					{recall.loading && total === 0 ? (
+						<View style={styles.center}>
+							<ActivityIndicator color={c.muted} />
+						</View>
+					) : recall.error && total === 0 ? (
+						<View style={styles.center}>
+							<Text style={[type.body, {color: c.ink2, textAlign: 'center'}]}>Couldn't load Recall.</Text>
+							<Pressable accessibilityRole="button" onPress={() => recall.refetch()} style={[styles.pill, {borderColor: c.line, borderWidth: 1, marginTop: 14}]}>
+								<Text style={{color: c.ink, fontSize: 14.5}}>Try again</Text>
+							</Pressable>
+						</View>
+					) : total === 0 ? (
+						<View style={styles.center}>
+							<Text style={[type.sectionTitle, {color: c.ink, textAlign: 'center'}]}>Nothing to bring back yet</Text>
+							<Text style={[type.body, {color: c.muted, textAlign: 'center', marginTop: 8}]}>
+								Save a few things and Recall will bring them back here.
+							</Text>
+						</View>
+					) : done ? (
+						<ScrollView contentContainerStyle={styles.doneWrap}>
+							<Text accessibilityRole="header" style={[type.detailTitle, {color: c.ink}]}>Done for today</Text>
+							<Text style={[type.reading, {color: c.ink2, marginTop: 10}]}>{summary.text}</Text>
+							{summary.kept.length > 0 && <DoneList title="Kept" links={summary.kept} onOpen={id => openSave(router, id)} />}
+							{summary.letGo.length > 0 && <DoneList title="Let go" links={summary.letGo} />}
+							<Text style={[type.body, {color: c.muted, marginTop: 28}]}>{NEXT_TIME_TEXT}</Text>
+							<Pressable accessibilityRole="button" onPress={fiveMore} hitSlop={10} style={{marginTop: 10, alignSelf: 'flex-start'}}>
+								<Text style={{fontSize: 14, color: c.brandFg}}>More now</Text>
+							</Pressable>
+						</ScrollView>
+					) : (
+						<>
+							{current && (
+								<Text numberOfLines={1} style={[styles.reason, {color: c.brandFg}]} accessibilityLabel={`Why this came back: ${current.reasonText}`}>
+									{current.reasonText}
+								</Text>
+							)}
+
+							<View style={styles.cardContainer}>
+								{shown.map((item, index) => {
+									if (index > currentIndex + MAX_VISIBLE || index < currentIndex) return null;
+									return (
+										<Card
+											key={item.id}
+											maxVisibleItems={MAX_VISIBLE}
+											item={item}
+											index={index}
+											dataLength={shown.length}
+											animatedValue={animatedValue}
+											currentIndex={currentIndex}
+											setCurrentIndex={setCurrentIndex}
+											colorScheme={isDark ? 'dark' : 'light'}
+											onSwipe={dir => onSwipe(cards[index].link, dir)}
+											fling={fling && fling.index === index ? fling.dir : 0}
+										/>
+									);
+								})}
+							</View>
+
+							{current && (
+								<View style={styles.controls}>
+									<View style={styles.buttons}>
+										<Pressable
+											accessibilityRole="button"
+											accessibilityLabel="Let go"
+											accessibilityHint="Shows it much less often"
+											onPress={() => act('let_go')}
+											style={({pressed}) => [styles.bigBtn, {borderColor: c.line, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1}]}
+										>
+											<X size={20} color={c.ink2} strokeWidth={1.8} />
+											<Text style={[styles.bigLabel, {color: c.ink2}]}>Let go</Text>
+										</Pressable>
+										<Pressable
+											accessibilityRole="button"
+											accessibilityLabel={heartLabel(count)}
+											accessibilityHint="Brings it back more often"
+											onPress={tapHeart}
+											style={({pressed}) => [styles.heartBtn, {borderColor: c.brandFg, backgroundColor: c.tint, opacity: pressed ? 0.8 : 1}]}
+										>
+											<Heart size={26} color={c.brandFg} fill={count > 0 ? c.brandFg : 'transparent'} strokeWidth={1.8} />
+											{count > 0 && (
+												<Text style={[styles.heartCount, {color: c.brandFg}]}>
+													{count}
+													{flames ? ` ${flames}` : ''}
+												</Text>
+											)}
+										</Pressable>
+										<Pressable
+											accessibilityRole="button"
+											accessibilityLabel="Open"
+											onPress={() => act('open')}
+											style={({pressed}) => [styles.bigBtn, {borderColor: c.brand, backgroundColor: c.brand, opacity: pressed ? 0.85 : 1}]}
+										>
+											<Text style={[styles.bigLabel, {color: c.onBrand}]}>Open</Text>
+										</Pressable>
+									</View>
+
+									{noteOpen ? (
+										<View style={[styles.noteBox, {borderColor: c.line, backgroundColor: c.surface}]}>
+											<TextInput
+												value={noteText}
+												onChangeText={setNoteText}
+												autoFocus
+												placeholder="Why did you save this?"
+												placeholderTextColor={c.muted}
+												accessibilityLabel="Add a line on why you saved this"
+												returnKeyType="done"
+												onSubmitEditing={submitNote}
+												blurOnSubmit
+												maxLength={1000}
+												style={[styles.noteInput, {color: c.ink}]}
+											/>
+											<Pressable
+												accessibilityRole="button"
+												accessibilityLabel="Add note"
+												onPress={submitNote}
+												disabled={savingNote}
+												style={[styles.noteSend, {backgroundColor: c.brand, opacity: savingNote ? 0.6 : 1}]}
+											>
+												{savingNote ? <ActivityIndicator size="small" color={c.onBrand} /> : <ArrowUp size={18} color={c.onBrand} strokeWidth={2} />}
+											</Pressable>
+										</View>
+									) : (
+										<View style={styles.links}>
+											<Pressable accessibilityRole="button" onPress={() => act('ask')} hitSlop={8}>
+												<Text style={[styles.smallLink, {color: c.ink2}]}>Ask about this</Text>
+											</Pressable>
+											{/* A note goes through recall_feedback; without the new backend there is nowhere to send it. */}
+											{mode === 'session' && (
+												<>
+													<Text style={{color: c.muted}}>·</Text>
+													<Pressable accessibilityRole="button" onPress={() => setNoteOpen(true)} hitSlop={8}>
+														<Text style={[styles.smallLink, {color: c.ink2}]}>Add a line on why</Text>
+													</Pressable>
+												</>
+											)}
+										</View>
+									)}
+								</View>
+							)}
+						</>
+					)}
+				</KeyboardAvoidingView>
+			</SafeAreaView>
+		</GestureHandlerRootView>
+	);
+}
+
+function DoneList({title, links, onOpen}: {title: string; links: Link[]; onOpen?: (id: string) => void}) {
+	const {c, type} = useStacksTheme();
+	return (
+		<View style={{marginTop: 22, gap: 6}}>
+			<Text style={[type.label, {color: c.muted}]}>{title}</Text>
+			{links.map(l => {
+				const t = displayTitle(l);
+				return onOpen ? (
+					<Pressable key={l.id} accessibilityRole="link" accessibilityLabel={t} onPress={() => onOpen(l.id)} hitSlop={4}>
+						<Text numberOfLines={1} style={[type.body, {color: c.ink}]}>{t}</Text>
+					</Pressable>
+				) : (
+					<Text key={l.id} numberOfLines={1} style={[type.body, {color: c.ink2}]}>{t}</Text>
+				);
+			})}
+		</View>
+	);
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#ffffff',
-    },
-    container__dark: {
-        flex: 1,
-        backgroundColor: '#0A0A0A',
-    },
-    header: {
-        marginTop: 48
-    },
-    title: {
-        textAlign: 'center',
-        fontSize: 28,
-        fontWeight: 'bold',
-        color: Colors.TextColor.MainBlackColor,
-        marginBottom: 8,
-    },
-    title__dark: {
-        textAlign: 'center',
-        fontSize: 28,
-        fontWeight: 'bold',
-        color: '#FFFFFF',
-        marginBottom: 8,
-    },
-    subtitle: {
-        textAlign: 'center',
-        fontSize: 16,
-        color: Colors.TextColor.MainBlackColor,
-        lineHeight: 24,
-        letterSpacing: 0.25,
-    },
-    subtitle__dark: {
-        textAlign: 'center',
-        fontSize: 16,
-        color: '#ffffff',
-        lineHeight: 24,
-        letterSpacing: 0.25,
-        opacity: 0.60,
-    },
-    cardContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    noCardsContainer: {
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    noCardsText: {
-        color: Colors.TextColor.MainBlackColor,
-        fontSize: 16,
-        fontWeight: '500',
-        marginBottom: 16,
-        textAlign: 'center'
-    },
-    noCardsText__dark: {
-        color: '#FFFFFF',
-        fontSize: 16,
-        fontWeight: '500',
-        marginBottom: 16,
-        textAlign: 'center'
-    },
-    refetchButton: {
-        backgroundColor: '#E5E5E5',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 64,
-        height: 64,
-        borderRadius: 32,
-        borderWidth: 1,
-        borderColor: '#D4D4D4',
-    },
-    refetchButton__dark: {
-        backgroundColor: '#171717',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 64,
-        height: 64,
-        borderRadius: 32,
-        borderWidth: 1,
-        borderColor: '#262626',
-    }
+	screen: {flex: 1},
+	header: {flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4},
+	back: {width: 32, height: 44, alignItems: 'flex-start', justifyContent: 'center'},
+	center: {flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32},
+	reason: {fontSize: 13.5, fontWeight: '500', textAlign: 'center', paddingHorizontal: 24, marginTop: 6},
+	cardContainer: {flex: 1, justifyContent: 'center', alignItems: 'center'},
+	controls: {paddingHorizontal: 20, paddingBottom: 18, gap: 14},
+	buttons: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14},
+	bigBtn: {flex: 1, maxWidth: 140, height: 52, borderRadius: 26, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6},
+	bigLabel: {fontSize: 15.5, fontWeight: '500'},
+	heartBtn: {minWidth: 64, height: 64, borderRadius: 32, borderWidth: 1.5, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4},
+	heartCount: {fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums']},
+	links: {flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10},
+	smallLink: {fontSize: 14, textDecorationLine: 'underline'},
+	noteBox: {flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 24, paddingLeft: 16, paddingRight: 6, minHeight: 48},
+	noteInput: {flex: 1, fontSize: 15, paddingVertical: 10},
+	noteSend: {width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center'},
+	pill: {paddingHorizontal: 18, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center'},
+	doneWrap: {paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40},
 });

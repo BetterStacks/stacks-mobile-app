@@ -18,3 +18,23 @@ describe('saves helpers', () => {
 		expect(displayTitle({title: 'Hello'})).toBe('Hello');
 	});
 });
+
+import {decodeEntities} from '../saves';
+
+describe('decodeEntities', () => {
+	it('shows characters, not entities', () => {
+		expect(decodeEntities('Pricing for Figma&#39;s Free plan')).toBe("Pricing for Figma's Free plan");
+		expect(decodeEntities('A &amp; B &quot;C&quot; &#x2014; D')).toBe('A & B "C" \u2014 D');
+		expect(decodeEntities('&amp;lt;')).toBe('&lt;');
+	});
+});
+
+import {cleanTitle} from '../saves';
+
+describe('cleanTitle', () => {
+	it('treats stored placeholder words as no title', () => {
+		expect(cleanTitle('undefined')).toBe('');
+		expect(cleanTitle(' null ')).toBe('');
+		expect(cleanTitle('Figma&#39;s plans')).toBe("Figma's plans");
+	});
+});

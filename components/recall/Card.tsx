@@ -1,5 +1,5 @@
 import {ColorSchemeName, StyleSheet, useWindowDimensions, type ListViewToken as ViewToken} from 'react-native';
-import React from 'react';
+import React, {useCallback, useEffect} from 'react';
 import Animated, {
 	interpolate,
 	runOnJS,
@@ -21,6 +21,10 @@ type Props = {
 	currentIndex: number;
 	setCurrentIndex: React.Dispatch<React.SetStateAction<number>>;
 	colorScheme?: ColorSchemeName;
+	/** Called when the card leaves the screen: 1 to the right, -1 to the left (swipe or fling). */
+	onSwipe?: (direction: 1 | -1) => void;
+	/** Set on the current card to throw it off the screen without a swipe (Recall's buttons). */
+	fling?: 1 | -1 | 0;
 };
 
 const Card = ({
@@ -32,10 +36,28 @@ const Card = ({
 				  currentIndex,
 				  setCurrentIndex,
 				  colorScheme,
+				  onSwipe,
+				  fling = 0,
 			  }: Props) => {
 	const {width} = useWindowDimensions();
 	const translateX = useSharedValue(0);
 	const direction = useSharedValue(0);
+
+	const finish = useCallback((dir: number) => {
+		onSwipe?.(dir > 0 ? 1 : -1);
+		setCurrentIndex(currentIndex + 1);
+	}, [onSwipe, setCurrentIndex, currentIndex]);
+
+	// A button asked for this card to leave: same exit as a swipe.
+	useEffect(() => {
+		if (!fling || currentIndex !== index) return;
+		direction.value = fling;
+		translateX.value = withTiming(width * fling, {duration: 280}, done => {
+			if (done) runOnJS(finish)(fling);
+		});
+		animatedValue.value = withTiming(currentIndex + 1, {duration: 280});
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [fling]);
 	const viewableItems = useSharedValue<ViewToken[]>([{
 		item,
 		key: item.id.toString(),
@@ -68,8 +90,9 @@ const Card = ({
 				// If the swipe distance is greater than 150 or the swipe velocity is greater than 1000
 				// go to the next card
 				if (Math.abs(e.translationX) > 150 || Math.abs(e.velocityX) > 1000) {
-					translateX.value = withTiming(width * direction.value, {}, () => {
-						runOnJS(setCurrentIndex)(currentIndex + 1);
+					const dir = direction.value;
+					translateX.value = withTiming(width * dir, {}, () => {
+						runOnJS(finish)(dir);
 					});
 					animatedValue.value = withTiming(currentIndex + 1);
 					// If the swipe distance is less than 150 or the swipe velocity is less than 1000

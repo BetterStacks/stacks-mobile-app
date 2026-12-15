@@ -19,6 +19,7 @@ export const QUERY_LINKS = gql`
     ) {
       id
       target_url
+      heart_count
       description
       title
       image_url
@@ -184,6 +185,34 @@ export const QUERY_MAP_LOCATIONS = gql`
   }
 `;
 
+/**
+ * Home's "Came in lately": the user's newest saves (orderBy 3 = newest saved). Not links(recent:
+ * true), which on the backend means notification links (shared with you), not your latest saves.
+ */
+export const QUERY_LATEST_SAVES = gql`
+  query QUERY_LATEST_SAVES($perPage: Int) {
+    links(page: 1, perPage: $perPage, orderBy: 3) {
+      id
+      target_url
+      heart_count
+      description
+      title
+      image_url
+      created_at
+      favicon_url
+      stacks
+      is_user_page
+      user_page {
+        id
+      }
+      collections {
+        id
+        name: title
+      }
+    }
+  }
+`;
+
 export const QUERY_RECENT_LINKS = gql`
   query QUERY_RECENT_LINKS {
     links(recent: true) {
@@ -220,6 +249,7 @@ export const QUERY_STACK_LINKS = gql`
       links(page: $page, domain: $domain, repositoryId: $repositoryId) {
         id
         target_url
+        heart_count
         description
         title
         image_url
@@ -258,6 +288,7 @@ export const QUERY_STACK_LINKS_RECENT = gql`
       links(recent: true, query: $query, repositoryId: $repositoryId) {
         id
         target_url
+        heart_count
         description
         title
         image_url
@@ -346,6 +377,7 @@ export const QUERY_COLLECTION_LINKS = gql`
       links(page: $page) {
         id
         target_url
+        heart_count
         description
         title
         image_url
@@ -392,6 +424,7 @@ export const QUERY_SEARCH_LINKS = gql`
     links(query: $query, page: $page, domain: $domain) {
       id
       target_url
+      heart_count
       description
       title
       link_content
@@ -607,6 +640,7 @@ export const QUERY_STACK_DETAILS = gql`
         summary
         tags
         target_url
+        heart_count
         title
         updated_at
         viewing_preference
@@ -621,6 +655,7 @@ export const QUERY_RECALL_LINKS = gql`
 		recall_links(perPage: $perPage, page: $page) {
 			id
 			target_url
+			heart_count
 			description
 			title
 			image_url
@@ -684,4 +719,142 @@ export const QUERY_TRIAL_RECAP = gql`
       }
     }
   }
+`;
+
+// One save for the detail screen (app/save/[id].tsx). Only long-standing fields, so an older
+// backend can't stop a save from opening; newer fields are in QUERY_SAVE_DETAIL_EXTRAS.
+export const QUERY_SAVE_DETAIL = gql`
+  query QUERY_SAVE_DETAIL($id: ID!) {
+    link(id: $id) {
+      id
+      title
+      target_url
+      description
+      notes
+      summary
+      tags
+      read_time
+      domain
+      created_at
+      can_edit
+      image_url
+      link_content
+      user {
+        id
+      }
+      collections {
+        id
+        name: title
+      }
+      is_user_page
+      user_page {
+        id
+        content
+      }
+      is_quick_note
+      quick_note {
+        id
+        content
+      }
+      is_voice_note
+      voice_note {
+        id
+        file_url
+      }
+      is_uploaded_file
+      uploaded_file {
+        id
+        file_url
+        filename
+        category
+      }
+    }
+  }
+`;
+
+// Newer fields for the detail screen (backend decisions/0018 and the file reader), in their own
+// query so the screen still works if the backend doesn't have them yet. extracted_text is
+// per-save on the backend: ask for it here, never on lists.
+export const QUERY_SAVE_DETAIL_EXTRAS = gql`
+  query QUERY_SAVE_DETAIL_EXTRAS($id: ID!) {
+    link(id: $id) {
+      id
+      heart_count
+      source_saved_at
+      extracted_text
+    }
+  }
+`;
+
+// Who is signed in, for owner-only actions (update_link, delete_link).
+export const QUERY_ME_ID = gql`
+  query QUERY_ME_ID {
+    user {
+      id
+    }
+  }
+`;
+
+// Collections for "Add to collection" on the detail screen.
+export const QUERY_COLLECTION_PICKER = gql`
+  query QUERY_COLLECTION_PICKER {
+    collections {
+      id
+      title
+      emoji
+    }
+  }
+`;
+
+// Recall (decisions/0019). Each in its own document: until the backend ships them, an unknown field
+// fails only its own query (hooks/useRecallCards.ts falls back to recall_links).
+export const QUERY_RECALL_SESSION = gql`
+	query Recall_session($size: Int, $record: Boolean) {
+		recall_session(size: $size, record: $record) {
+			session_id
+			cards {
+				reason
+				reason_text
+				link {
+					id
+					target_url
+					heart_count
+					description
+					title
+					image_url
+					latitude
+					longitude
+					created_at
+					stacks
+					views
+					broken
+					sharing_preference
+					rating {
+						ratings_count
+						average_rating
+					}
+					favicon_url
+					notes
+					collections {
+						id
+						name: title
+					}
+					user_repositories {
+						id
+						name
+						repository_type
+					}
+				}
+			}
+		}
+	}
+`;
+
+export const QUERY_RECALL_EXCLUSIONS = gql`
+	query Recall_exclusions {
+		recall_exclusions {
+			kind
+			value
+		}
+	}
 `;

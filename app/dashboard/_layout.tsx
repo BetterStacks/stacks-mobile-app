@@ -1,7 +1,7 @@
 import {Tabs} from "expo-router";
 import React from "react";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
-import {House, Library, MessageSquare, Search, User} from "lucide-react-native";
+import {History, House, Library, MessageSquare, User} from "lucide-react-native";
 
 import {HapticTab} from "@/components/HapticTab";
 import {useStacksTheme} from "@/constants/stacksTheme";
@@ -38,10 +38,10 @@ export default function DashboardLayout() {
 				}}
 			/>
 			<Tabs.Screen
-				name="search"
+				name="recall"
 				options={{
-					title: "Search",
-					tabBarIcon: ({ color }) => <Search size={22} color={color} strokeWidth={1.8} />,
+					title: "Recall",
+					tabBarIcon: ({ color }) => <History size={22} color={color} strokeWidth={1.8} />,
 				}}
 			/>
 			<Tabs.Screen
@@ -65,9 +65,9 @@ export default function DashboardLayout() {
 					tabBarIcon: ({ color }) => <User size={22} color={color} strokeWidth={1.8} />,
 				}}
 			/>
-			{/* Recall moved off the tab bar: reachable from Home ("Worth another look" > More). */}
+			{/* Search is off the tab bar: the search icon at the top of Home opens it (Recall took its tab, decisions/0019). */}
 			<Tabs.Screen
-				name="recall"
+				name="search"
 				options={{
 					href: null
 				}}

@@ -31,7 +31,7 @@ type Props = {
 	selectedCollectionId?: string;
 };
 
-const initialValue = {
+export const initialValue = {
 	root: {
 		children: [
 			{
