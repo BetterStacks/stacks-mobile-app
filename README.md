@@ -20,7 +20,7 @@ The code is public so anyone can read how the app is built. It is source-availab
 - [Expo](https://expo.dev) SDK 58 with React Native 0.88 (New Architecture enabled)
 - [expo-router](https://docs.expo.dev/router/introduction/) for file-based routing, with typed routes
 - Apollo Client against the Stacks GraphQL API (`https://api.betterstacks.com/graphql`)
-- Firebase Auth with Apple, Google and email sign-in
+- Sign in with Apple, Google or email against the Stacks API; Firebase Cloud Messaging for push notifications
 - `expo-share-intent` and a native iOS Share Extension for saving from other apps
 - `expo-updates` (EAS Update) for over-the-air JavaScript fixes
 - Jest (`jest-expo` preset) for unit tests
@@ -80,7 +80,8 @@ An update can change JavaScript, TypeScript, styles and bundled assets. Anything
 
 - `app.json`: `expo.version` and `expo.runtimeVersion`
 - `ios/Stacks/Supporting/Expo.plist`: `EXUpdatesRuntimeVersion`
-- `ios/Stacks/Info.plist` (`CFBundleShortVersionString`) and `MARKETING_VERSION` in `ios/Stacks.xcodeproj/project.pbxproj`
+- `ios/Stacks/Info.plist`: `CFBundleShortVersionString` (the app target reads its version from here)
+- `ios/Stacks.xcodeproj/project.pbxproj`: `MARKETING_VERSION` for the `ShareExtension` target (Debug and Release), which must match the app's version
 - `android/app/src/main/res/values/strings.xml`: `expo_runtime_version`
 - `android/app/build.gradle`: `versionName`, and increase `versionCode`
 
