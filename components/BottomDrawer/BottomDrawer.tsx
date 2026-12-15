@@ -111,7 +111,7 @@ const BottomDrawer = ({
       if (!id) throw new Error("no page id");
       // Open the editor once the sheet has finished closing (onModalHide): iOS drops a push made
       // while a modal is still dismissing, which left the new page unopened.
-      pendingRoute.current = `/dashboard/pages/${id}`;
+      pendingRoute.current = `/page/${id}`;
       onClose();
     } catch {
       Toast.error("Couldn't create the page", "bottom");

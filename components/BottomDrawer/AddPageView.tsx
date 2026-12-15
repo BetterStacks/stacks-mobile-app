@@ -129,7 +129,7 @@ const AddPageView = ({ onBack, onClose, onSuccess, selectedCollectionId }: Props
 
 				// Navigate to the new page
 				if (data?.add_user_page?.id) {
-					router.push(`/dashboard/pages/${data.add_user_page.id}`);
+					router.push(`/page/${data.add_user_page.id}` as any);
 				}
 
 				setTimeout(() => {

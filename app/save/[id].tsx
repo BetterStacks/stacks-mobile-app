@@ -215,7 +215,7 @@ export default function SaveDetailScreen() {
 	const openOriginal = () => {
 		if (!save) return;
 		if (kind === 'page' && save.user_page?.id) {
-			router.push(`/dashboard/pages/${save.user_page.id}` as any);
+			router.push(`/page/${save.user_page.id}` as any);
 			return;
 		}
 		if (kind === 'quick_note' && save.quick_note?.id) {
