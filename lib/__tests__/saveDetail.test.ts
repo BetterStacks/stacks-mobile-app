@@ -265,3 +265,15 @@ describe('collapseNumberRuns', () => {
 		expect(collapseNumberRuns('Sizes 1, 2, 3 and 4.')).toBe('Sizes 1, 2, 3 and 4.');
 	});
 });
+
+
+describe('plainText for pages', () => {
+	it('shows nothing for an empty page, never the raw editor data', () => {
+		const empty = JSON.stringify({root: {children: [{children: [{text: '', type: 'text'}], type: 'paragraph'}], type: 'root'}});
+		expect(plainText(empty)).toBe('');
+	});
+	it('reads the text of a page', () => {
+		const page = JSON.stringify({root: {children: [{children: [{text: 'Hello', type: 'text'}], type: 'paragraph'}], type: 'root'}});
+		expect(plainText(page)).toBe('Hello');
+	});
+});

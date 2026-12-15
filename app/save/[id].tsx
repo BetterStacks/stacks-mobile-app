@@ -360,6 +360,9 @@ export default function SaveDetailScreen() {
 								{body}
 							</Text>
 						))}
+						{!body && (kind === 'page' || kind === 'quick_note') && (
+							<Text style={[type.reading, {color: c.muted}]}>Nothing written yet. Tap Edit to start.</Text>
+						)}
 					</ScrollView>
 
 					<View style={[styles.bottomBar, {backgroundColor: c.surface, borderTopColor: c.line, paddingBottom: Math.max(bottom, 12)}]}>

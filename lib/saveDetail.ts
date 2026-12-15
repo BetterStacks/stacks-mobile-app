@@ -139,7 +139,8 @@ export function plainText(content: string | null | undefined): string {
 				const line = acc.join('').trim();
 				if (line) blocks.push(line);
 			}
-			if (blocks.length) return blocks.join('\n\n');
+			// Parsed editor data: its text, or nothing for an empty page (never the raw JSON).
+			return blocks.join('\n\n');
 		} catch {
 			// not JSON: fall through
 		}
