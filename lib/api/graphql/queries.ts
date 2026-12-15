@@ -809,8 +809,8 @@ export const QUERY_COLLECTION_PICKER = gql`
 // Recall (decisions/0019). Each in its own document: until the backend ships them, an unknown field
 // fails only its own query (hooks/useRecallCards.ts falls back to recall_links).
 export const QUERY_RECALL_SESSION = gql`
-	query Recall_session($size: Int) {
-		recall_session(size: $size) {
+	query Recall_session($size: Int, $record: Boolean) {
+		recall_session(size: $size, record: $record) {
 			session_id
 			cards {
 				reason

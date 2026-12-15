@@ -22,15 +22,18 @@ export function useRecallCards<L extends {id: string}>({
 	size,
 	fallbackPerPage = size,
 	fetchPolicy = 'network-only',
+	record = true,
 }: {
 	size: number;
+	/** false for previews (Home): the server records nothing, so loading never pushes saves out of Recall. */
+	record?: boolean;
 	fallbackPerPage?: number;
 	fetchPolicy?: WatchQueryFetchPolicy;
 }) {
 	const [unsupported, setUnsupported] = useState(sessionUnsupported);
 
 	const session = useQuery<SessionData<L>>(QUERY_RECALL_SESSION, {
-		variables: {size},
+		variables: {size, record},
 		skip: unsupported,
 		fetchPolicy,
 		notifyOnNetworkStatusChange: true,

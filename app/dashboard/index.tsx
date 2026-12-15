@@ -25,7 +25,7 @@ export default function HomeScreen() {
 	const recent = useQuery<{links: HomeSave[]}>(QUERY_LATEST_SAVES, {variables: {perPage: 4}, fetchPolicy: 'cache-and-network'});
 	// Recall's picks with why each came back (recall_session); before the backend has it, older
 	// random saves from recall_links, each "From your library".
-	const older = useRecallCards<HomeSave>({size: 6, fallbackPerPage: 30, fetchPolicy: 'cache-and-network'});
+	const older = useRecallCards<HomeSave>({size: 6, fallbackPerPage: 30, fetchPolicy: 'cache-and-network', record: false});
 	const [ask, setAsk] = useState('');
 
 	const lately = (recent.data?.links ?? []).slice(0, 4);
