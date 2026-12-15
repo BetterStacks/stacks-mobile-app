@@ -253,3 +253,15 @@ describe('readerMarkdown', () => {
 		expect(readerMarkdown('[X](https://x.com)', base)).toBe('[X](https://x.com)');
 	});
 });
+
+import {collapseNumberRuns} from '../saveDetail';
+
+describe('collapseNumberRuns', () => {
+	it('collapses long number lists', () => {
+		const run = Array.from({length: 1854}, (_, i) => (i % 2 ? '-0.198' : '0.234')).join(', ');
+		expect(collapseNumberRuns(`[${run}]`)).toBe('[0.234, -0.198, 0.234, … 1,851 more numbers]');
+	});
+	it('leaves short lists and prose alone', () => {
+		expect(collapseNumberRuns('Sizes 1, 2, 3 and 4.')).toBe('Sizes 1, 2, 3 and 4.');
+	});
+});

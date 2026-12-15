@@ -231,7 +231,7 @@ export function readerMarkdown(text: string, baseUrl?: string | null): string {
 			return null;
 		}
 	};
-	return text
+	return collapseNumberRuns(text)
 		.replace(/!\[([^\]]*)\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g, (_, alt: string, href: string) => {
 			const url = resolve(href);
 			return url ? `![${alt}](${url})` : '';
@@ -249,4 +249,15 @@ export function readerMarkdown(text: string, baseUrl?: string | null): string {
 export function bodyIsMarkdown(s: SaveDetail): boolean {
 	const kind = detailKind(s);
 	return kind === 'link' || kind === 'file';
+}
+
+/**
+ * Pages sometimes print data as text (an embeddings demo prints a vector of 1,800 numbers). Keep
+ * the first three of any run of more than 12 comma-separated numbers and say how many were left out.
+ */
+export function collapseNumberRuns(text: string): string {
+	return text.replace(/(-?\d+(?:\.\d+)?(?:e-?\d+)?\s*,\s*){12,}-?\d+(?:\.\d+)?(?:e-?\d+)?/gi, run => {
+		const nums = run.split(',').map(n => n.trim()).filter(Boolean);
+		return `${nums.slice(0, 3).join(', ')}, … ${(nums.length - 3).toLocaleString('en-US')} more numbers`;
+	});
 }
