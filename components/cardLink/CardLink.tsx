@@ -123,7 +123,7 @@ export const CardLink: React.FC<Props> = ({
       return;
     }
     if (isUserPage) {
-      router.push(`/dashboard/pages/${link.user_page.id}`);
+      router.push(`/page/${link.user_page.id}` as any);
       return;
     }
     Linking.openURL(targetUrl);
