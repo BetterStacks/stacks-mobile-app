@@ -4,7 +4,8 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
 import {router} from 'expo-router';
 import {useQuery} from '@apollo/client';
-import {Search} from 'lucide-react-native';
+import {Plus, Search} from 'lucide-react-native';
+import BottomDrawer from '@/components/BottomDrawer/BottomDrawer';
 import {useStacksTheme} from '@/constants/stacksTheme';
 import {QUERY_LATEST_SAVES} from '@/lib/api/graphql/queries';
 import {greeting, pickWorthAnotherLook} from '@/lib/plan';
@@ -27,6 +28,7 @@ export default function HomeScreen() {
 	// random saves from recall_links, each "From your library".
 	const older = useRecallCards<HomeSave>({size: 6, fallbackPerPage: 30, fetchPolicy: 'cache-and-network', record: false});
 	const [ask, setAsk] = useState('');
+	const [adding, setAdding] = useState(false);
 
 	const lately = (recent.data?.links ?? []).slice(0, 4);
 	const worth = useMemo(() => {
@@ -46,7 +48,7 @@ export default function HomeScreen() {
 		<SafeAreaView style={[styles.screen, {backgroundColor: c.paper}]} edges={['top']}>
 			<StatusBar style={isDark ? 'light' : 'dark'} />
 			<ScrollView
-				contentContainerStyle={{padding: space.xl, paddingBottom: 32, gap: 18}}
+				contentContainerStyle={{padding: space.xl, paddingBottom: 96, gap: 18}}
 				keyboardShouldPersistTaps="handled"
 				refreshControl={
 					<RefreshControl
@@ -63,6 +65,15 @@ export default function HomeScreen() {
 					<Text accessibilityRole="header" style={[type.screenTitle, {color: c.ink, flex: 1}]} numberOfLines={1}>
 						{greeting(new Date(), plan.user?.name)}
 					</Text>
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Search your saves"
+						onPress={() => router.push('/dashboard/search' as any)}
+						hitSlop={8}
+						style={[styles.iconButton, {borderColor: c.line, backgroundColor: c.surface}]}
+					>
+						<Search size={18} color={c.ink} strokeWidth={1.8} />
+					</Pressable>
 					<Pressable
 						accessibilityRole="button"
 						accessibilityLabel="You"
@@ -121,6 +132,16 @@ export default function HomeScreen() {
 
 				{worth.length > 0 && <ReminderOffer />}
 			</ScrollView>
+
+			<Pressable
+				accessibilityRole="button"
+				accessibilityLabel="Add a link, note, page or file"
+				onPress={() => setAdding(true)}
+				style={({pressed}) => [styles.fab, {backgroundColor: c.brand, opacity: pressed ? 0.85 : 1}]}
+			>
+				<Plus size={24} color={c.onBrand} strokeWidth={2} />
+			</Pressable>
+			<BottomDrawer isVisible={adding} onClose={() => setAdding(false)} />
 		</SafeAreaView>
 	);
 }
@@ -143,6 +164,22 @@ const styles = StyleSheet.create({
 	screen: {flex: 1},
 	header: {flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8},
 	avatar: {width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center'},
+	iconButton: {width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center'},
+	fab: {
+		position: 'absolute',
+		right: 20,
+		bottom: 20,
+		width: 56,
+		height: 56,
+		borderRadius: 28,
+		alignItems: 'center',
+		justifyContent: 'center',
+		shadowColor: '#000',
+		shadowOpacity: 0.18,
+		shadowRadius: 8,
+		shadowOffset: {width: 0, height: 3},
+		elevation: 4,
+	},
 	askBox: {flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1},
 	askInput: {flex: 1, fontSize: 15, paddingVertical: 12},
 	sectionHead: {flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4},

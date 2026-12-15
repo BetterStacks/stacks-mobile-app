@@ -67,7 +67,7 @@ export function summaryText(t: RecallTally): string {
 	return t.skipped > 0 ? `${line}, and passed on ${t.skipped}.` : `${line}.`;
 }
 
-export const NEXT_TIME_TEXT = 'Next five tomorrow';
+export const NEXT_TIME_TEXT = 'More tomorrow';
 
 /** "2 of 5": the card on screen (1-based) of the cards in this session. */
 export function progressText(currentIndex: number, total: number): string {

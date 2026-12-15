@@ -32,14 +32,15 @@ import {
 	tally,
 } from '@/lib/recall/actions';
 
-const SESSION_SIZE = 5;
+/** Up to 20 a session, as the old Recall pulled (the backend caps a session at 20). */
+const SESSION_SIZE = 20;
 /** Cards behind the current one that are drawn (the stack). */
 const MAX_VISIBLE = 5;
 /** After a heart, the card moves on once the taps stop for this long. */
 const HEART_ADVANCE_MS = 900;
 
 /**
- * Recall (decisions/0019): five saves, one at a time, each with why it came back. Under the card:
+ * Recall (decisions/0019): up to 20 saves, one at a time, each with why it came back. Under the card:
  * Let go, heart and Open; below, Ask about this and Add a line on why. Swipe left skips, swipe
  * right hearts. Every choice goes to recall_feedback, which teaches what comes back and when.
  * Before the backend has recall_session, the cards are random saves and nothing is sent
@@ -284,7 +285,7 @@ export default function RecallScreen() {
 							{summary.letGo.length > 0 && <DoneList title="Let go" links={summary.letGo} />}
 							<Text style={[type.body, {color: c.muted, marginTop: 28}]}>{NEXT_TIME_TEXT}</Text>
 							<Pressable accessibilityRole="button" onPress={fiveMore} hitSlop={10} style={{marginTop: 10, alignSelf: 'flex-start'}}>
-								<Text style={{fontSize: 14, color: c.brandFg}}>Five more now</Text>
+								<Text style={{fontSize: 14, color: c.brandFg}}>More now</Text>
 							</Pressable>
 						</ScrollView>
 					) : (
