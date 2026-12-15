@@ -1,13 +1,18 @@
 import React, {useCallback, useEffect, useState} from "react";
-import {StyleSheet, Text, TouchableOpacity, useColorScheme, View} from "react-native";
-import {Edit, File, FilePlus, FolderPlus, Image, Link, Mic} from "lucide-react-native";
+import {StyleSheet, useColorScheme, View} from "react-native";
 import {ReactNativeModal} from "react-native-modal";
 import AddLinkView from "./AddLinkView";
 import {setIsSuccessModalVisible, setSuccessModalMessage,} from "@/lib/apollo/store/handlers";
 import {router} from "expo-router";
 import FileUploadView from "../FileUploadView";
 import VoiceNoteView from "../VoiceNoteView";
-import AddPageView from "@/components/BottomDrawer/AddPageView";
+import AddPageView, {initialValue as EMPTY_PAGE} from "@/components/BottomDrawer/AddPageView";
+import {QuickAdd} from "@/components/add/QuickAdd";
+import {useMutation} from "@apollo/client";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {MUTATION_ADD_USER_PAGE} from "@/lib/api/graphql/mutations";
+import {SELECTED_WORKSPACE_ID_KEY} from "@/lib/constants";
+import {Toast} from "toastify-react-native";
 
 type Props = {
   isVisible: boolean;
@@ -60,10 +65,6 @@ const BottomDrawer = ({
     [],
   );
 
-  const handleNewLink = () => {
-    setIsAddLinkView(true);
-  };
-
   const handleNewDocument = () => {
     setFileType("document");
     setIsFileUploadView(true);
@@ -78,21 +79,34 @@ const BottomDrawer = ({
     setIsVoiceNoteView(true);
   };
 
-  const handleNewQuickNote = () => {
-    onClose();
-    router.push({
-      pathname: "/quick-note-editor"
-    });
-  };
-
   const handleNewCollection = useCallback(() => {
     onClose();
     router.push("/collection/create");
   }, [onClose]);
 
-  const handleNewPage = () => {
-    setIsAddPageView(true);
-  }
+  // New page: create it right away and open the editor, where the title is typed (no title step first).
+  const [addPage, {loading: creatingPage}] = useMutation(MUTATION_ADD_USER_PAGE);
+  const handleNewPage = async () => {
+    try {
+      const repositoryId = await AsyncStorage.getItem(SELECTED_WORKSPACE_ID_KEY).catch(() => null);
+      const {data} = await addPage({
+        variables: {
+          title: "Untitled",
+          note_content: JSON.stringify(EMPTY_PAGE),
+          collection_ids: selectedCollectionId ? [selectedCollectionId] : null,
+          repository_ids: repositoryId ? [repositoryId] : null,
+          source: "mobile",
+        },
+        refetchQueries: ["QUERY_PAGES", "QUERY_LATEST_SAVES"],
+      });
+      const id = data?.add_user_page?.id;
+      if (!id) throw new Error("no page id");
+      onClose();
+      router.push(`/dashboard/pages/${id}`);
+    } catch {
+      Toast.error("Couldn't create the page", "bottom");
+    }
+  };
 
   const handleBack = () => {
     setIsAddLinkView(false);
@@ -101,44 +115,6 @@ const BottomDrawer = ({
     setIsVoiceNoteView(false);
     setIsAddPageView(false);
   };
-
-  const options = [
-    {
-      icon: <Link size={24} color={colorScheme === 'dark' ? "#FFFFFF" : "#000000"} />,
-      title: "Add new link",
-      onPress: handleNewLink,
-    },
-    {
-      icon: <FolderPlus size={24} color={colorScheme === 'dark' ? "#FFFFFF" : "#000000"} />,
-      title: "Create new collection",
-      onPress: handleNewCollection,
-    },
-    {
-      icon: <FilePlus size={24} color={colorScheme === 'dark' ? "#FFFFFF" : "#000000"} />,
-      title: "Create new page",
-      onPress: handleNewPage,
-    },
-    {
-      icon: <File size={24} color={colorScheme === 'dark' ? "#FFFFFF" : "#000000"} />,
-      title: "Upload document",
-      onPress: handleNewDocument,
-    },
-    {
-      icon: <Image size={24} color={colorScheme === 'dark' ? "#FFFFFF" : "#000000"} />,
-      title: "Upload media",
-      onPress: handleNewMedia,
-    },
-    {
-      icon: <Mic size={24} color={colorScheme === 'dark' ? "#FFFFFF" : "#000000"} />,
-      title: "Record voice note",
-      onPress: handleNewVoiceNote,
-    },
-    {
-      icon: <Edit size={24} color={colorScheme === 'dark' ? "#FFFFFF" : "#000000"} />,
-      title: "Create quick note",
-      onPress: handleNewQuickNote,
-    },
-  ];
 
   return (
     <ReactNativeModal
@@ -157,21 +133,15 @@ const BottomDrawer = ({
         {customContent ? (
           customContent
         ) : !isAddLinkView && !isFileUploadView && !isMediaUploadView && !isVoiceNoteView && !isAddPageView ? (
-          <View style={colorScheme === 'dark' ? styles.container_dark : styles.container}>
-            {options.map((option, index) => (
-              <TouchableOpacity
-                key={index}
-                style={[
-                  colorScheme === 'dark' ? styles.option_dark : styles.option,
-                  index === options.length - 1 && styles.lastOption,
-                ]}
-                onPress={option.onPress}
-              >
-                {option.icon}
-                <Text style={colorScheme === 'dark' ? styles.optionText_dark : styles.optionText}>{option.title}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <QuickAdd
+            onPhoto={handleNewMedia}
+            onFile={handleNewDocument}
+            onVoice={handleNewVoiceNote}
+            onPage={handleNewPage}
+            onCollection={handleNewCollection}
+            onDone={onClose}
+            creatingPage={creatingPage}
+          />
         ) : isAddLinkView ? (
           <AddLinkView
             onBack={handleBack}
