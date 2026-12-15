@@ -21,6 +21,7 @@ export type SaveDetail = {
 	source_saved_at?: string | null;
 	heart_count?: number | null;
 	can_edit?: boolean | null;
+	user?: {id: string} | null;
 	image_url?: string | null;
 	link_content?: string | null;
 	extracted_text?: string | null;

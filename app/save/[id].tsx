@@ -1,14 +1,14 @@
-import React, {useCallback, useMemo, useState} from 'react';
+import React, {useMemo, useState} from 'react';
 import {ActivityIndicator, Alert, Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
 import {useLocalSearchParams, useRouter} from 'expo-router';
-import {useApolloClient, useMutation, useQuery} from '@apollo/client';
+import {gql, useApolloClient, useMutation, useQuery} from '@apollo/client';
 import {Bell, ChevronLeft, Copy, Ellipsis, FolderPlus, Heart, Share as ShareIcon, Tag, Trash2} from 'lucide-react-native';
 import {Toast} from 'toastify-react-native';
 
 import {useStacksTheme} from '@/constants/stacksTheme';
-import {QUERY_SAVE_DETAIL} from '@/lib/api/graphql/queries';
+import {QUERY_ME_ID, QUERY_SAVE_DETAIL, QUERY_SAVE_DETAIL_EXTRAS} from '@/lib/api/graphql/queries';
 import {MUTATION_DELETE_LINK} from '@/lib/api/graphql/mutations';
 import {setIsReminderModalVisible} from '@/lib/apollo/store/handlers';
 import {displayTitle} from '@/lib/saves';
@@ -34,6 +34,17 @@ import {TagEditor} from '@/components/save/TagEditor';
 /** Lets one sheet finish closing before the next modal opens (iOS shows only one at a time). */
 const SHEET_GAP_MS = 350;
 
+/** What the list row already put in the cache, to still offer Open original when the detail fails. */
+const SAVE_FALLBACK = gql`
+	fragment SaveFallback on Link {
+		id
+		title
+		target_url
+	}
+`;
+
+type Extras = {id: string; heart_count?: number | null; source_saved_at?: string | null; extracted_text?: string | null};
+
 /**
  * Save detail: what the save is, why you kept it, the summary and the text, with Ask about this
  * and Open original at the bottom. Opened with lib/navigation/openSave.ts; id is the save's
@@ -51,7 +62,16 @@ export default function SaveDetailScreen() {
 		skip: !id,
 		fetchPolicy: 'cache-and-network',
 	});
-	const save = data?.link;
+	// Newer fields: if the backend lacks them this query fails on its own and the screen goes on without.
+	const extras = useQuery<{link: Extras}>(QUERY_SAVE_DETAIL_EXTRAS, {
+		variables: {id},
+		skip: !id,
+		fetchPolicy: 'cache-and-network',
+		errorPolicy: 'ignore',
+	});
+	const me = useQuery<{user: {id: string}}>(QUERY_ME_ID, {fetchPolicy: 'cache-first'});
+	const save: SaveDetail | undefined = data?.link ? {...data.link, ...(extras.data?.link ?? {})} : undefined;
+	const hasHearts = typeof extras.data?.link?.heart_count === 'number';
 	const hearts = useHearts(id, save?.heart_count);
 
 	const [moreOpen, setMoreOpen] = useState(false);
@@ -68,7 +88,10 @@ export default function SaveDetailScreen() {
 	const short = save ? inShort(save) : null;
 	const body = save ? bodyText(save) : null;
 	const link = save ? shareUrl(save) : null;
+	// heart_link: owner or workspace writer (can_edit). update_link and delete_link: owner only.
 	const canEdit = save?.can_edit !== false;
+	const meId = me.data?.user?.id;
+	const isOwner = meId && save?.user?.id ? String(save.user.id) === String(meId) : canEdit;
 
 	const goBack = () => (router.canGoBack() ? router.back() : router.replace('/dashboard' as any));
 
@@ -79,7 +102,7 @@ export default function SaveDetailScreen() {
 
 	const openReminder = () => setIsReminderModalVisible(true, id);
 
-	const share = useCallback(async () => {
+	const share = async () => {
 		if (!save) return;
 		const t = displayTitle(save);
 		try {
@@ -88,18 +111,18 @@ export default function SaveDetailScreen() {
 		} catch {
 			// dismissed
 		}
-	}, [save, link]);
+	};
 
 	// No clipboard module ships in the 4.0.0 binary, so Copy link hands the address to the share
 	// sheet, which has Copy on both platforms.
-	const copyLink = useCallback(async () => {
+	const copyLink = async () => {
 		if (!link) return;
 		try {
 			await Share.share(Platform.OS === 'ios' ? {url: link} : {message: link});
 		} catch {
 			// dismissed
 		}
-	}, [link]);
+	};
 
 	const confirmDelete = () => {
 		Alert.alert('Delete this save?', 'It will be removed from Stacks everywhere. This cannot be undone.', [
@@ -144,6 +167,27 @@ export default function SaveDetailScreen() {
 		router.push({pathname: '/web-view', params: {url: encodeURIComponent(url), title: encodeURIComponent(title)}} as any);
 	};
 
+	// The detail failed (offline, older backend): the row that was tapped still knows the address.
+	const fallback = !save && error ? readFallback() : null;
+	const fallbackUrl = fallback?.target_url || null;
+	function readFallback(): {title?: string | null; target_url?: string | null} | null {
+		try {
+			const ref = apollo.cache.identify({__typename: 'Link', id});
+			return ref ? apollo.cache.readFragment({id: ref, fragment: SAVE_FALLBACK}) : null;
+		} catch {
+			return null;
+		}
+	}
+	const openFallback = () => {
+		if (!fallbackUrl) return;
+		if (!isWebUrl(fallbackUrl)) {
+			Linking.openURL(fallbackUrl).catch(() => {});
+			return;
+		}
+		const t = displayTitle(fallback ?? {});
+		router.push({pathname: '/web-view', params: {url: encodeURIComponent(fallbackUrl), title: encodeURIComponent(t)}} as any);
+	};
+
 	const openLabel = kind === 'page' || kind === 'quick_note' ? 'Edit' : 'Open original';
 	const canOpen = !!save && (kind === 'page' ? !!save.user_page?.id : kind === 'quick_note' ? !!save.quick_note?.id : !!originalUrl(save));
 	const showImage = !!save?.image_url && (kind === 'file' ? save.uploaded_file?.category === 'image' : !body && !short);
@@ -157,7 +201,7 @@ export default function SaveDetailScreen() {
 					<ChevronLeft size={24} color={c.ink} strokeWidth={1.9} />
 				</Pressable>
 				<View style={styles.topActions}>
-					{save && canEdit && <HeartButton count={hearts.count} onTap={hearts.tap} />}
+					{save && canEdit && hasHearts && <HeartButton count={hearts.count} onTap={hearts.tap} />}
 					<Pressable accessibilityRole="button" accessibilityLabel="Set a reminder" onPress={openReminder} disabled={!save} style={styles.iconBtn}>
 						<Bell size={21} color={c.ink} strokeWidth={1.8} />
 					</Pressable>
@@ -180,9 +224,16 @@ export default function SaveDetailScreen() {
 								{error ? "This save couldn't be loaded. It may have been deleted." : 'Nothing to show.'}
 							</Text>
 							{error && (
-								<Pressable accessibilityRole="button" onPress={() => refetch()} style={[styles.retry, {borderColor: c.line}]}>
-									<Text style={{color: c.ink, fontSize: 14}}>Try again</Text>
-								</Pressable>
+								<View style={styles.fallbackRow}>
+									<Pressable accessibilityRole="button" onPress={() => refetch()} style={[styles.retry, {borderColor: c.line}]}>
+										<Text style={{color: c.ink, fontSize: 14}}>Try again</Text>
+									</Pressable>
+									{fallbackUrl && (
+										<Pressable accessibilityRole="button" onPress={openFallback} style={[styles.retry, {borderColor: c.brand, backgroundColor: c.brand}]}>
+											<Text style={{color: c.onBrand, fontSize: 14}}>Open original</Text>
+										</Pressable>
+									)}
+								</View>
 							)}
 						</>
 					)}
@@ -261,7 +312,7 @@ export default function SaveDetailScreen() {
 					</View>
 
 					<Sheet visible={moreOpen} onClose={() => setMoreOpen(false)}>
-						{canEdit && (
+						{canEdit && hasHearts && (
 							<SheetRow
 								icon={<Heart size={20} color={c.brandFg} strokeWidth={1.8} />}
 								label={`Heart${hearts.count > 0 ? ` (${hearts.count}${heartFlames(hearts.count) ? ` ${heartFlames(hearts.count)}` : ''})` : ''}`}
@@ -270,12 +321,12 @@ export default function SaveDetailScreen() {
 						)}
 						<SheetRow icon={<Bell size={20} color={c.ink} strokeWidth={1.8} />} label="Set a reminder" onPress={() => afterSheet(openReminder)} />
 						<SheetRow icon={<FolderPlus size={20} color={c.ink} strokeWidth={1.8} />} label="Add to collection" onPress={() => afterSheet(() => setPickerOpen(true))} />
-						{canEdit && (
+						{isOwner && (
 							<SheetRow icon={<Tag size={20} color={c.ink} strokeWidth={1.8} />} label="Edit tags" onPress={() => afterSheet(() => setTagsOpen(true))} />
 						)}
 						<SheetRow icon={<ShareIcon size={20} color={c.ink} strokeWidth={1.8} />} label="Share" onPress={() => afterSheet(share)} />
 						{link && <SheetRow icon={<Copy size={20} color={c.ink} strokeWidth={1.8} />} label="Copy link" onPress={() => afterSheet(copyLink)} />}
-						{canEdit && (
+						{isOwner && (
 							<SheetRow icon={<Trash2 size={20} color={c.danger} strokeWidth={1.8} />} label="Delete" danger onPress={() => afterSheet(confirmDelete)} />
 						)}
 					</Sheet>
@@ -300,6 +351,7 @@ const styles = StyleSheet.create({
 	topActions: {flexDirection: 'row', alignItems: 'center', gap: 2},
 	iconBtn: {width: 44, height: 44, alignItems: 'center', justifyContent: 'center'},
 	center: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14},
+	fallbackRow: {flexDirection: 'row', gap: 10},
 	retry: {borderWidth: 1, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 9},
 	article: {paddingHorizontal: 22, paddingTop: 4, paddingBottom: 28, gap: 14},
 	chips: {flexDirection: 'row', flexWrap: 'wrap', gap: 6},

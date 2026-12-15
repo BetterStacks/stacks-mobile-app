@@ -686,8 +686,8 @@ export const QUERY_TRIAL_RECAP = gql`
   }
 `;
 
-// One save for the detail screen (app/save/[id].tsx). extracted_text is per-save on the backend:
-// ask for it here, never on lists.
+// One save for the detail screen (app/save/[id].tsx). Only long-standing fields, so an older
+// backend can't stop a save from opening; newer fields are in QUERY_SAVE_DETAIL_EXTRAS.
 export const QUERY_SAVE_DETAIL = gql`
   query QUERY_SAVE_DETAIL($id: ID!) {
     link(id: $id) {
@@ -701,12 +701,12 @@ export const QUERY_SAVE_DETAIL = gql`
       read_time
       domain
       created_at
-      source_saved_at
-      heart_count
       can_edit
       image_url
       link_content
-      extracted_text
+      user {
+        id
+      }
       collections {
         id
         name: title
@@ -733,6 +733,29 @@ export const QUERY_SAVE_DETAIL = gql`
         filename
         category
       }
+    }
+  }
+`;
+
+// Newer fields for the detail screen (backend decisions/0018 and the file reader), in their own
+// query so the screen still works if the backend doesn't have them yet. extracted_text is
+// per-save on the backend: ask for it here, never on lists.
+export const QUERY_SAVE_DETAIL_EXTRAS = gql`
+  query QUERY_SAVE_DETAIL_EXTRAS($id: ID!) {
+    link(id: $id) {
+      id
+      heart_count
+      source_saved_at
+      extracted_text
+    }
+  }
+`;
+
+// Who is signed in, for owner-only actions (update_link, delete_link).
+export const QUERY_ME_ID = gql`
+  query QUERY_ME_ID {
+    user {
+      id
     }
   }
 `;
