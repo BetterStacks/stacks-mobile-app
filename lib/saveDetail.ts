@@ -206,3 +206,47 @@ export function shareUrl(s: SaveDetail): string | null {
 	const url = originalUrl(s);
 	return isWebUrl(url) ? url : null;
 }
+
+/**
+ * Saved page text and document text are Markdown (the scraper and anydoc both write it). Before
+ * rendering: resolve relative image and link addresses against the save's own address, drop
+ * images that still have no usable address, and turn in-page anchors (footnotes such as
+ * "[4](#footnote-6)") into plain text.
+ */
+export function readerMarkdown(text: string, baseUrl?: string | null): string {
+	let origin: URL | null = null;
+	try {
+		origin = baseUrl ? new URL(baseUrl) : null;
+	} catch {
+		origin = null;
+	}
+	const resolve = (href: string): string | null => {
+		const h = href.trim();
+		if (/^(https?:|mailto:|tel:)/i.test(h)) return h;
+		if (h.startsWith('data:')) return null;
+		if (!origin) return null;
+		try {
+			return new URL(h, origin).toString();
+		} catch {
+			return null;
+		}
+	};
+	return text
+		.replace(/!\[([^\]]*)\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g, (_, alt: string, href: string) => {
+			const url = resolve(href);
+			return url ? `![${alt}](${url})` : '';
+		})
+		.replace(/(?<!!)\[([^\]]*)\]\(#[^)]*\)/g, (_, label: string) => label)
+		.replace(/(?<!!)\[([^\]]+)\]\(([^)\s]+)\)/g, (whole, label: string, href: string) => {
+			const url = resolve(href);
+			return url ? `[${label}](${url})` : label;
+		})
+		.replace(/\n{3,}/g, '\n\n')
+		.trim();
+}
+
+/** Whether the body is Markdown to render (page text and document text) rather than plain text. */
+export function bodyIsMarkdown(s: SaveDetail): boolean {
+	const kind = detailKind(s);
+	return kind === 'link' || kind === 'file';
+}

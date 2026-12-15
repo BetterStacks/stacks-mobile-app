@@ -6,6 +6,7 @@ import {useLocalSearchParams, useRouter} from 'expo-router';
 import {gql, useApolloClient, useMutation, useQuery} from '@apollo/client';
 import {Bell, ChevronLeft, Copy, Ellipsis, FolderPlus, Heart, Share as ShareIcon, Tag, Trash2} from 'lucide-react-native';
 import {Toast} from 'toastify-react-native';
+import Markdown from 'react-native-markdown-display';
 
 import {useStacksTheme} from '@/constants/stacksTheme';
 import {QUERY_ME_ID, QUERY_SAVE_DETAIL, QUERY_SAVE_DETAIL_EXTRAS} from '@/lib/api/graphql/queries';
@@ -16,6 +17,8 @@ import {askAboutRoute} from '@/lib/navigation/openSave';
 import {heartFlames} from '@/lib/hearts';
 import {
 	bodyText,
+	bodyIsMarkdown,
+	readerMarkdown,
 	buildChips,
 	detailKind,
 	inShort,
@@ -55,6 +58,43 @@ export default function SaveDetailScreen() {
 	const id = String(rawId ?? '');
 	const router = useRouter();
 	const {c, isDark, radius, type} = useStacksTheme();
+	// The reader's Markdown (page text, document text): reading size, the theme's colours, links in the in-app browser.
+	const readerStyles = useMemo(() => ({
+		body: {color: c.ink2, fontSize: type.reading.fontSize, lineHeight: type.reading.lineHeight},
+		paragraph: {marginTop: 0, marginBottom: 12},
+		strong: {color: c.ink, fontWeight: '600' as const},
+		link: {color: c.brandFg},
+		heading1: {color: c.ink, fontSize: 22, lineHeight: 28, marginTop: 8, marginBottom: 8},
+		heading2: {color: c.ink, fontSize: 19, lineHeight: 25, marginTop: 8, marginBottom: 6},
+		heading3: {color: c.ink, fontSize: 17, lineHeight: 23, marginTop: 6, marginBottom: 4},
+		bullet_list: {marginBottom: 8},
+		ordered_list: {marginBottom: 8},
+		blockquote: {backgroundColor: c.line2, borderColor: c.line, paddingHorizontal: 10},
+		code_inline: {backgroundColor: c.line2, color: c.ink},
+		fence: {backgroundColor: c.line2, color: c.ink, borderColor: c.line},
+		table: {borderColor: c.line},
+		image: {borderRadius: 10, marginVertical: 6},
+	}), [c, type]);
+	const readerRules = useMemo(() => ({
+		link: (node: any, children: React.ReactNode) => {
+			const href: string = node.attributes?.href ?? '';
+			return (
+				<Text
+					key={node.key}
+					style={{color: c.brandFg}}
+					onPress={() => {
+						if (/^https?:/i.test(href)) {
+							router.push({pathname: '/web-view', params: {url: encodeURIComponent(href), title: encodeURIComponent(href)}} as any);
+						} else if (href) {
+							Linking.openURL(href).catch(() => {});
+						}
+					}}
+				>
+					{children}
+				</Text>
+			);
+		},
+	}), [c, router]);
 	const {bottom} = useSafeAreaInsets();
 
 	const {data, loading, error, refetch} = useQuery<{link: SaveDetail}>(QUERY_SAVE_DETAIL, {
@@ -285,11 +325,15 @@ export default function SaveDetailScreen() {
 							/>
 						)}
 
-						{body && (
+						{body && (save && bodyIsMarkdown(save) ? (
+							<Markdown style={readerStyles} rules={readerRules} mergeStyle>
+								{readerMarkdown(body, save.target_url)}
+							</Markdown>
+						) : (
 							<Text selectable style={[type.reading, {color: kind === 'quick_note' || kind === 'page' ? c.ink : c.ink2}]}>
 								{body}
 							</Text>
-						)}
+						))}
 					</ScrollView>
 
 					<View style={[styles.bottomBar, {backgroundColor: c.surface, borderTopColor: c.line, paddingBottom: Math.max(bottom, 12)}]}>

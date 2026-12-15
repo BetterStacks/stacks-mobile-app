@@ -234,3 +234,22 @@ describe('openSave', () => {
 		expect(askAboutRoute(5)).toEqual({pathname: '/dashboard/ai', params: {about: '5'}});
 	});
 });
+
+import {readerMarkdown} from '../saveDetail';
+
+describe('readerMarkdown', () => {
+	const base = 'https://www.apple.com/airpods-pro/';
+	it('resolves relative images against the page', () => {
+		expect(readerMarkdown('![](/v/airpods/icon.png)', base)).toBe('![](https://www.apple.com/v/airpods/icon.png)');
+	});
+	it('drops images it cannot resolve', () => {
+		expect(readerMarkdown('a\n\n![](/x.png)\n\nb', null)).toBe('a\n\nb');
+	});
+	it('turns footnote anchors into text', () => {
+		expect(readerMarkdown('family.[4](#footnote-6)', base)).toBe('family.4');
+	});
+	it('keeps absolute links and resolves relative ones', () => {
+		expect(readerMarkdown('[Buy](/shop/buy)', base)).toBe('[Buy](https://www.apple.com/shop/buy)');
+		expect(readerMarkdown('[X](https://x.com)', base)).toBe('[X](https://x.com)');
+	});
+});
