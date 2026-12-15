@@ -805,3 +805,56 @@ export const QUERY_COLLECTION_PICKER = gql`
     }
   }
 `;
+
+// Recall (decisions/0019). Each in its own document: until the backend ships them, an unknown field
+// fails only its own query (hooks/useRecallCards.ts falls back to recall_links).
+export const QUERY_RECALL_SESSION = gql`
+	query Recall_session($size: Int) {
+		recall_session(size: $size) {
+			session_id
+			cards {
+				reason
+				reason_text
+				link {
+					id
+					target_url
+					heart_count
+					description
+					title
+					image_url
+					latitude
+					longitude
+					created_at
+					stacks
+					views
+					broken
+					sharing_preference
+					rating {
+						ratings_count
+						average_rating
+					}
+					favicon_url
+					notes
+					collections {
+						id
+						name: title
+					}
+					user_repositories {
+						id
+						name
+						repository_type
+					}
+				}
+			}
+		}
+	}
+`;
+
+export const QUERY_RECALL_EXCLUSIONS = gql`
+	query Recall_exclusions {
+		recall_exclusions {
+			kind
+			value
+		}
+	}
+`;

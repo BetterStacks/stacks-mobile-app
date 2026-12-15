@@ -6,12 +6,13 @@ import {router} from 'expo-router';
 import {useQuery} from '@apollo/client';
 import {Search} from 'lucide-react-native';
 import {useStacksTheme} from '@/constants/stacksTheme';
-import {QUERY_LATEST_SAVES, QUERY_RECALL_LINKS} from '@/lib/api/graphql/queries';
+import {QUERY_LATEST_SAVES} from '@/lib/api/graphql/queries';
 import {greeting, pickWorthAnotherLook} from '@/lib/plan';
 import {usePlanStatus} from '@/hooks/usePlanStatus';
 import {TrialCard} from '@/components/home/TrialCard';
 import {HomeSave, SaveRow, WORTH_CARD_WIDTH, WorthCard} from '@/components/home/SaveItems';
 import {ReminderOffer} from '@/components/home/ReminderOffer';
+import {useRecallCards} from '@/hooks/useRecallCards';
 
 /**
  * Home: ask box, the trial card (last week of the trial and two weeks after), what came in
@@ -22,14 +23,17 @@ export default function HomeScreen() {
 	const {c, isDark, space, type} = useStacksTheme();
 	const plan = usePlanStatus();
 	const recent = useQuery<{links: HomeSave[]}>(QUERY_LATEST_SAVES, {variables: {perPage: 4}, fetchPolicy: 'cache-and-network'});
-	const older = useQuery<{recall_links: HomeSave[]}>(QUERY_RECALL_LINKS, {
-		variables: {perPage: 30, page: 1},
-		fetchPolicy: 'cache-and-network',
-	});
+	// Recall's picks with why each came back (recall_session); before the backend has it, older
+	// random saves from recall_links, each "From your library".
+	const older = useRecallCards<HomeSave>({size: 6, fallbackPerPage: 30, fetchPolicy: 'cache-and-network'});
 	const [ask, setAsk] = useState('');
 
 	const lately = (recent.data?.links ?? []).slice(0, 4);
-	const worth = useMemo(() => pickWorthAnotherLook(older.data?.recall_links ?? [], new Date(), 6), [older.data]);
+	const worth = useMemo(() => {
+		if (older.mode === 'session') return older.cards;
+		const picked = new Set(pickWorthAnotherLook(older.cards.map(x => x.link), new Date(), 6).map(s => s.id));
+		return older.cards.filter(x => picked.has(x.link.id));
+	}, [older.mode, older.cards]);
 	const refreshing = recent.networkStatus === 4 || older.networkStatus === 4;
 
 	const submitAsk = () => {
@@ -110,7 +114,7 @@ export default function HomeScreen() {
 							style={styles.worthScroll}
 							contentContainerStyle={styles.worthRow}
 						>
-							{worth.map((s, i) => <WorthCard key={s.id} s={s} index={i} />)}
+							{worth.map((x, i) => <WorthCard key={x.link.id} s={x.link} index={i} reason={x.reasonText} />)}
 						</ScrollView>
 					</>
 				)}

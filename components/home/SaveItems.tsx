@@ -71,13 +71,21 @@ export const WORTH_CARD_WIDTH = 272;
 
 /**
  * One card in "Worth another look": the app's own save card (components/cardLink/CardLink), the
- * same one All links and collections use, at a fixed width so the row can scroll sideways.
+ * same one All links and collections use, at a fixed width so the row can scroll sideways, with
+ * the line saying why it came back above it.
  */
-export function WorthCard({s, index}: {s: HomeSave; index: number}) {
+export function WorthCard({s, index, reason}: {s: HomeSave; index: number; reason?: string | null}) {
+	const {c} = useStacksTheme();
 	// CardLink fades cards in as they scroll into a list's view; here every card is on screen.
 	const visible = useSharedValue<ViewToken[]>([{item: {id: s.id}, key: String(s.id), index, isViewable: true}]);
 	return (
 		<View style={{width: WORTH_CARD_WIDTH}}>
+			{/* Why Recall brought it back (recall_session's reason_text). */}
+			{reason ? (
+				<Text numberOfLines={1} style={[styles.reason, {color: c.brandFg}]}>
+					{reason}
+				</Text>
+			) : null}
 			<CardLink link={s as unknown as Link} viewableItems={visible} />
 		</View>
 	);
@@ -85,6 +93,7 @@ export function WorthCard({s, index}: {s: HomeSave; index: number}) {
 
 const styles = StyleSheet.create({
 	center: {alignItems: 'center', justifyContent: 'center'},
+	reason: {fontSize: 12.5, lineHeight: 17, fontWeight: '500', marginBottom: 6, paddingHorizontal: 2},
 	row: {flexDirection: 'row', gap: 12, padding: 12, borderWidth: 1},
 	rowText: {flex: 1, minWidth: 0, gap: 3, justifyContent: 'center'},
 });

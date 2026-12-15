@@ -4,13 +4,14 @@ import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import {gql, useApolloClient, useMutation, useQuery} from '@apollo/client';
-import {Bell, ChevronLeft, Copy, Ellipsis, FolderPlus, Heart, Share as ShareIcon, Tag, Trash2} from 'lucide-react-native';
+import {Bell, ChevronLeft, Copy, EyeOff, Eye, Ellipsis, FolderPlus, Heart, Share as ShareIcon, Tag, Trash2} from 'lucide-react-native';
 import {Toast} from 'toastify-react-native';
 import Markdown from 'react-native-markdown-display';
 
 import {useStacksTheme} from '@/constants/stacksTheme';
-import {QUERY_ME_ID, QUERY_SAVE_DETAIL, QUERY_SAVE_DETAIL_EXTRAS} from '@/lib/api/graphql/queries';
-import {MUTATION_DELETE_LINK} from '@/lib/api/graphql/mutations';
+import {QUERY_ME_ID, QUERY_RECALL_EXCLUSIONS, QUERY_SAVE_DETAIL, QUERY_SAVE_DETAIL_EXTRAS} from '@/lib/api/graphql/queries';
+import {MUTATION_DELETE_LINK, MUTATION_SET_RECALL_EXCLUSION} from '@/lib/api/graphql/mutations';
+import {domainExclusionLabel, isExcluded, recallDomain, supportedExclusions} from '@/lib/recall/exclusions';
 import {setIsReminderModalVisible} from '@/lib/apollo/store/handlers';
 import {displayTitle} from '@/lib/saves';
 import {askAboutRoute} from '@/lib/navigation/openSave';
@@ -114,6 +115,15 @@ export default function SaveDetailScreen() {
 	const hasHearts = typeof extras.data?.link?.heart_count === 'number';
 	const hearts = useHearts(id, save?.heart_count);
 
+	// "Hide from Recall" (decisions/0019): only when the backend has recall_exclusions.
+	const exclusions = useQuery<{recall_exclusions?: {kind: string; value: string}[]}>(QUERY_RECALL_EXCLUSIONS, {
+		fetchPolicy: 'cache-and-network',
+		errorPolicy: 'ignore',
+	});
+	const exclusionList = supportedExclusions(exclusions.data);
+	const site = save ? recallDomain(save) : null;
+	const siteExcluded = !!site && isExcluded(exclusionList, 'domain', site);
+
 	const [moreOpen, setMoreOpen] = useState(false);
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const [tagsOpen, setTagsOpen] = useState(false);
@@ -141,6 +151,22 @@ export default function SaveDetailScreen() {
 	};
 
 	const openReminder = () => setIsReminderModalVisible(true, id);
+
+	const toggleSiteInRecall = async () => {
+		if (!site) return;
+		const excluded = !siteExcluded;
+		try {
+			const res = await apollo.mutate<{set_recall_exclusion?: {ok?: boolean} | null}>({
+				mutation: MUTATION_SET_RECALL_EXCLUSION,
+				variables: {kind: 'domain', value: site, excluded},
+			});
+			if (res.data?.set_recall_exclusion?.ok === false) throw new Error('not ok');
+			await exclusions.refetch().catch(() => {});
+			Toast.success(excluded ? `Recall won't show ${site}` : `Recall can show ${site} again`, 'bottom');
+		} catch {
+			Toast.error("Couldn't change Recall", 'bottom');
+		}
+	};
 
 	const share = async () => {
 		if (!save) return;
@@ -367,6 +393,13 @@ export default function SaveDetailScreen() {
 						<SheetRow icon={<FolderPlus size={20} color={c.ink} strokeWidth={1.8} />} label="Add to collection" onPress={() => afterSheet(() => setPickerOpen(true))} />
 						{isOwner && (
 							<SheetRow icon={<Tag size={20} color={c.ink} strokeWidth={1.8} />} label="Edit tags" onPress={() => afterSheet(() => setTagsOpen(true))} />
+						)}
+						{exclusionList && site && (
+							<SheetRow
+								icon={siteExcluded ? <Eye size={20} color={c.ink} strokeWidth={1.8} /> : <EyeOff size={20} color={c.ink} strokeWidth={1.8} />}
+								label={domainExclusionLabel(siteExcluded)}
+								onPress={() => afterSheet(toggleSiteInRecall)}
+							/>
 						)}
 						<SheetRow icon={<ShareIcon size={20} color={c.ink} strokeWidth={1.8} />} label="Share" onPress={() => afterSheet(share)} />
 						{link && <SheetRow icon={<Copy size={20} color={c.ink} strokeWidth={1.8} />} label="Copy link" onPress={() => afterSheet(copyLink)} />}

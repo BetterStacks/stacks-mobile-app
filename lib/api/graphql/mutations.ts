@@ -517,3 +517,22 @@ export const MUTATION_HEART_LINK = gql`
     }
   }
 `;
+
+// Recall (decisions/0019): what you did with a card, and sites/tags/collections kept out of Recall.
+export const MUTATION_RECALL_FEEDBACK = gql`
+  mutation Recall_feedback($session_id: String!, $link_id: ID!, $action: String!, $note: String) {
+    recall_feedback(input: { session_id: $session_id, link_id: $link_id, action: $action, note: $note }) {
+      ok
+      next_due_at
+      heart_count
+    }
+  }
+`;
+
+export const MUTATION_SET_RECALL_EXCLUSION = gql`
+  mutation Set_recall_exclusion($kind: String!, $value: String!, $excluded: Boolean!) {
+    set_recall_exclusion(input: { kind: $kind, value: $value, excluded: $excluded }) {
+      ok
+    }
+  }
+`;
