@@ -6,6 +6,7 @@ import {useLocalSearchParams, useRouter} from 'expo-router';
 import {gql, useApolloClient, useMutation, useQuery} from '@apollo/client';
 import {Bell, ChevronLeft, Copy, EyeOff, Eye, Ellipsis, FolderPlus, Heart, Share as ShareIcon, Tag, Trash2} from 'lucide-react-native';
 import {Toast} from 'toastify-react-native';
+import * as Clipboard from 'expo-clipboard';
 import Markdown from 'react-native-markdown-display';
 
 import {useStacksTheme} from '@/constants/stacksTheme';
@@ -179,14 +180,13 @@ export default function SaveDetailScreen() {
 		}
 	};
 
-	// No clipboard module ships in the 4.0.0 binary, so Copy link hands the address to the share
-	// sheet, which has Copy on both platforms.
 	const copyLink = async () => {
 		if (!link) return;
 		try {
-			await Share.share(Platform.OS === 'ios' ? {url: link} : {message: link});
+			await Clipboard.setStringAsync(link);
+			Toast.success('Link copied', 'bottom');
 		} catch {
-			// dismissed
+			Toast.error("Couldn't copy the link", 'bottom');
 		}
 	};
 
