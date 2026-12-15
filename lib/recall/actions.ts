@@ -21,9 +21,9 @@ export function exitDirection(action: RecallAction): 1 | -1 {
 	return action === 'let_go' || action === 'skip' ? -1 : 1;
 }
 
-/** Whether this action finishes the card (moves on to the next). A heart or a note keeps it on screen. */
-export function advancesCard(action: RecallAction): boolean {
-	return action === 'open' || action === 'ask' || action === 'let_go' || action === 'skip';
+/** The calendar day (local time) a session was loaded, so a session from yesterday is replaced. */
+export function dayKey(d: Date): string {
+	return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
 export function outcomeFor(action: RecallAction): RecallOutcome {

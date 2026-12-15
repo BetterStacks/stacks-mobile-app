@@ -2,7 +2,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
-import {useRouter} from 'expo-router';
+import {useFocusEffect, useRouter} from 'expo-router';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {useSharedValue} from 'react-native-reanimated';
 import {useApolloClient} from '@apollo/client';
@@ -22,6 +22,7 @@ import {
 	actionForSwipe,
 	appendNote,
 	cleanNote,
+	dayKey,
 	exitDirection,
 	NEXT_TIME_TEXT,
 	outcomeOf,
@@ -71,7 +72,9 @@ export default function RecallScreen() {
 
 	// A new set of cards (first load, "Five more now") starts from the top.
 	const cardsKey = cards.map(x => x.link.id).join(',');
+	const loadedDay = useRef<string | null>(null);
 	useEffect(() => {
+		if (cardsKey) loadedDay.current = dayKey(new Date());
 		setCurrentIndex(0);
 		setFling(null);
 		animatedValue.value = 0;
@@ -128,7 +131,8 @@ export default function RecallScreen() {
 
 	const act = useCallback(
 		(action: 'let_go' | 'open' | 'ask') => {
-			if (!current) return;
+			// Already on its way out (a double tap): do nothing twice.
+			if (!current || thrown.current.has(current.link.id)) return;
 			if (heartTimer.current) clearTimeout(heartTimer.current);
 			const link = current.link;
 			record(link.id, action);
@@ -141,7 +145,7 @@ export default function RecallScreen() {
 	);
 
 	const tapHeart = useCallback(() => {
-		if (!current || heartCount(current.link) >= HEART_MAX) return;
+		if (!current || thrown.current.has(current.link.id) || heartCount(current.link) >= HEART_MAX) return;
 		Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 		sendHeart(current.link);
 		if (heartTimer.current) clearTimeout(heartTimer.current);
@@ -205,6 +209,18 @@ export default function RecallScreen() {
 		thrown.current = new Set();
 		recall.refetch();
 	};
+
+	const fiveMoreRef = useRef(fiveMore);
+	fiveMoreRef.current = fiveMore;
+	// The screen stays mounted as a tab: a session loaded on an earlier day gives way to today's.
+	useFocusEffect(
+		useCallback(() => {
+			if (loadedDay.current && loadedDay.current !== dayKey(new Date())) {
+				loadedDay.current = null;
+				fiveMoreRef.current();
+			}
+		}, []),
+	);
 
 	const goBack = () => (router.canGoBack() ? router.back() : router.replace('/dashboard' as any));
 

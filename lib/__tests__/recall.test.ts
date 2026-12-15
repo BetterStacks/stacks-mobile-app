@@ -8,7 +8,7 @@ import {
 } from '../recall/session';
 import {
 	actionForSwipe,
-	advancesCard,
+	dayKey,
 	appendNote,
 	cleanNote,
 	exitDirection,
@@ -98,10 +98,9 @@ describe('actions from gestures and buttons', () => {
 		expect(exitDirection('open')).toBe(1);
 		expect(exitDirection('heart')).toBe(1);
 	});
-	it('moves on after open, ask, let go and skip; stays for a heart or a note', () => {
-		expect(['open', 'ask', 'let_go', 'skip'].every(a => advancesCard(a as any))).toBe(true);
-		expect(advancesCard('heart')).toBe(false);
-		expect(advancesCard('note')).toBe(false);
+	it('keys sessions by local calendar day', () => {
+		expect(dayKey(new Date(2026, 11, 15, 23, 59))).toBe(dayKey(new Date(2026, 11, 15, 0, 1)));
+		expect(dayKey(new Date(2026, 11, 15))).not.toBe(dayKey(new Date(2026, 11, 16)));
 	});
 	it('outcomes', () => {
 		expect(outcomeFor('heart')).toBe('kept');
