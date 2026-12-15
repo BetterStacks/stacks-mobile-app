@@ -335,8 +335,9 @@ export function searchRequest(opts: {scope: SearchScopeKey; query: string; page:
 export const COUNT_CAP = 100;
 
 /**
- * One request for every chip's count: an ids-only list per scope, capped at COUNT_CAP. A stack
- * the user does not have fails only its own alias (read with errorPolicy "all").
+ * One request for every chip's count: an ids-only list per scope, capped at COUNT_CAP. Every user
+ * has the ten stacks; if one were missing, stack(id:) is non-null at the root, so the whole result
+ * would fail and the chips show without counts.
  */
 export function searchCountsDocument(): string {
 	const fields = (SEARCH_SCOPES as readonly SearchScope[]).map(s => {

@@ -48,7 +48,7 @@ export default function SearchScreen() {
 		variables: {q: term ?? '', cap: COUNT_CAP},
 		skip: !term,
 		errorPolicy: 'all',
-		fetchPolicy: 'network-only',
+		fetchPolicy: 'no-cache',
 	});
 	const countBy = useMemo(() => readSearchCounts(term ? counts.data : null), [counts.data, term]);
 	const countsReady = !!term && !counts.loading && Object.keys(countBy).length > 0;
@@ -119,7 +119,7 @@ export default function SearchScreen() {
 				</Pressable>
 			</View>
 		);
-	} else if (list.loading) {
+	} else if (list.loading || list.loadedKey !== listKey) {
 		empty = <ActivityIndicator style={{marginTop: 24}} color={c.muted} />;
 	} else {
 		const scopeLabel = SEARCH_SCOPES.find(s => s.key === scope)?.label;

@@ -58,7 +58,8 @@ export function usePagedSaves({build, resetKey, keep, stopAfter}: Options) {
 			client.query({
 				query: (basic ? LIST_DOCUMENTS_BASIC : LIST_DOCUMENTS)[req.source],
 				variables: req.variables,
-				fetchPolicy: 'network-only',
+				// The hook keeps its own pages, so nothing goes through the normalized cache.
+				fetchPolicy: 'no-cache',
 			});
 		let res;
 		try {

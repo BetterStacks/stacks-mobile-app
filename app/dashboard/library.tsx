@@ -150,12 +150,11 @@ export default function LibraryScreen() {
 		() => (filters.date ? (last: RawSave | undefined) => pastDateRange(last, filters, effectiveSort) : undefined),
 		[filters, effectiveSort],
 	);
-	const list = usePagedSaves({
-		build,
-		keep,
-		stopAfter,
-		resetKey: JSON.stringify([workspace.ready, workspace.id, scope, effectiveSort, filters]),
-	});
+	const listKey = JSON.stringify([workspace.ready, workspace.id, scope, effectiveSort, filters]);
+	const list = usePagedSaves({build, keep, stopAfter, resetKey: listKey});
+	// Filtered on the phone: a run of pages can add no visible rows, so the list cannot grow enough
+	// to scroll further. Offer the next pages by hand then.
+	const canLoadMoreByHand = !!keep && list.hasMore && !list.loading && !list.error;
 
 	const pickView = (key: ViewKey) => {
 		setView(key);
@@ -249,8 +248,17 @@ export default function LibraryScreen() {
 				</Pressable>
 			</View>
 		);
-	} else if (list.loading || !workspace.ready) {
+	} else if (list.loading || !workspace.ready || list.loadedKey !== listKey) {
 		empty = <ActivityIndicator style={{marginTop: 24}} color={c.muted} />;
+	} else if (canLoadMoreByHand) {
+		empty = (
+			<View style={styles.message}>
+				<Text style={[type.body, {color: c.ink2}]}>Nothing matches yet in the saves looked at so far.</Text>
+				<Pressable accessibilityRole="button" onPress={list.loadMore} hitSlop={8}>
+					<Text style={{fontSize: 14, color: c.brandFg, fontWeight: '500'}}>Look further back</Text>
+				</Pressable>
+			</View>
+		);
 	} else if (filterCount) {
 		empty = (
 			<View style={styles.message}>
@@ -291,6 +299,11 @@ export default function LibraryScreen() {
 							{list.error ? (
 								<Pressable accessibilityRole="button" onPress={list.retry} hitSlop={8}>
 									<Text style={{fontSize: 13, color: c.brandFg}}>Couldn’t load more. Try again</Text>
+								</Pressable>
+							) : null}
+							{canLoadMoreByHand ? (
+								<Pressable accessibilityRole="button" onPress={list.loadMore} hitSlop={8}>
+									<Text style={{fontSize: 13, color: c.brandFg}}>Load more</Text>
 								</Pressable>
 							) : null}
 						</View>
