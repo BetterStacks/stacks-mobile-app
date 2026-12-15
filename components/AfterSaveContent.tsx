@@ -1,4 +1,6 @@
 import {useCallback, useState} from "react";
+import {Check} from "lucide-react-native";
+import {useStacksTheme} from "@/constants/stacksTheme";
 import {Keyboard, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useColorScheme, View} from "react-native";
 import {useMutation, useQuery} from "@apollo/client";
 import {Link} from "@/lib/types/Link";
@@ -26,15 +28,23 @@ const AfterSaveContentHeader = ({
 }: {
 	handleCloseModal: () => void;
 }) => {
-	const colorScheme = useColorScheme() ?? undefined;
-	const isDark = colorScheme === 'dark';
-	
+	const {c, type} = useStacksTheme();
+
+	// Redesign: the link is already saved when this shows; everything below is optional.
 	return (
-		<View style={styles.header}>
-			<Text style={isDark ? styles.headerText_dark : styles.headerText}>Link saved successfully!</Text>
-			<TouchableOpacity onPress={handleCloseModal} style={styles.closeButton}>
-				<AntDesign name="close" size={20} color={isDark ? "#FFFFFF" : "black"} />
-			</TouchableOpacity>
+		<View style={{gap: 4, marginBottom: 8}}>
+			<View style={[styles.header, {alignItems: 'center'}]}>
+				<View style={{flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1}}>
+					<View style={{width: 28, height: 28, borderRadius: 14, backgroundColor: c.successBg, alignItems: 'center', justifyContent: 'center'}}>
+						<Check size={16} color={c.successFg} strokeWidth={2.4} />
+					</View>
+					<Text accessibilityRole="header" style={[type.cardTitle, {color: c.ink, fontSize: 28, lineHeight: 32}]}>Saved to Stacks</Text>
+				</View>
+				<TouchableOpacity onPress={handleCloseModal} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Done" hitSlop={10}>
+					<AntDesign name="close" size={20} color={c.ink} />
+				</TouchableOpacity>
+			</View>
+			<Text style={{fontSize: 12.5, color: c.muted}}>It’s already saved. Everything here is optional.</Text>
 		</View>
 	);
 };

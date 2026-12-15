@@ -94,6 +94,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
+    "@react-native/jest-preset": "^0.88.1",
     "@types/apollo-upload-client": "17.0.2",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",

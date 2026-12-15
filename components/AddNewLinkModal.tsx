@@ -11,6 +11,7 @@ import {Colors as ConstantColors} from "@/constants/Colors";
 import AntDesign from '@expo/vector-icons/AntDesign';
 import {ModalButton} from "@/components/ModalButton";
 import {AfterSaveContent} from "@/components/AfterSaveContent";
+import {useStacksTheme} from "@/constants/stacksTheme";
 
 type Props = {
 	isNewLinkModalShown: boolean
@@ -22,6 +23,7 @@ type Props = {
 export const AddNewLinkModal = ({isNewLinkModalShown, setIsNewLinkModalShown, link, setLink}: Props) => {
 	const colorScheme = useColorScheme() ?? undefined;
 	const isDark = colorScheme === 'dark';
+	const {c} = useStacksTheme();
 	
 	// const [isUploadFilesModalVisible, setIsUploadFilesModalVisible] = useState(false);
 	const [isNewLinkFetched, setIsNewLinkFetched] = useState(false);
@@ -99,10 +101,15 @@ export const AddNewLinkModal = ({isNewLinkModalShown, setIsNewLinkModalShown, li
 			<Modal
 				isVisible={isNewLinkModalShown}
 				onSwipeComplete={handleCloseModal}
+				swipeDirection="down"
 				onBackdropPress={handleCloseModal}
 				onModalHide={handleHideModal}
+				style={styles.sheetModal}
+				propagateSwipe
 			>
-				<View style={isDark ? styles.container_dark : styles.container}>
+				{/* Redesign: a bottom sheet on the paper background. */}
+				<View style={[styles.sheet, {backgroundColor: c.paper}]}>
+					<View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.grabber, {backgroundColor: c.line}]} />
 					{isNewLinkFetched && newLinkData ? (
 						<AfterSaveContent
 							handleCloseModal={handleCloseModal}
@@ -145,6 +152,25 @@ export const AddNewLinkModal = ({isNewLinkModalShown, setIsNewLinkModalShown, li
 };
 
 const styles = StyleSheet.create({
+	sheetModal: {
+		justifyContent: "flex-end",
+		margin: 0,
+	},
+	sheet: {
+		maxHeight: Dimensions.get('window').height * 0.9,
+		borderTopLeftRadius: 24,
+		borderTopRightRadius: 24,
+		paddingHorizontal: 20,
+		paddingTop: 12,
+		paddingBottom: 34,
+	},
+	grabber: {
+		alignSelf: "center",
+		width: 40,
+		height: 5,
+		borderRadius: 3,
+		marginBottom: 12,
+	},
 	container: {
 		maxWidth: 500,
 		maxHeight: Dimensions.get('window').height * 0.9,

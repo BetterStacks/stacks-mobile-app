@@ -18,6 +18,7 @@ import {View} from "react-native";
 import ToastManager from "toastify-react-native";
 import {useShareIntentManager} from "@/hooks/useShareIntentManager";
 import {isReminderModalVisibleVar} from "@/lib/apollo/store";
+import {countAppOpen, listenForNotificationTaps, refreshPushToken} from "@/lib/push";
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -25,6 +26,8 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
 	const [loaded] = useFonts({
 		SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+		// Headings in the redesign (constants/stacksTheme.ts SERIF). SIL Open Font License: assets/fonts/InstrumentSerif-OFL.txt
+		InstrumentSerif: require('../assets/fonts/InstrumentSerif-Regular.ttf'),
 	});
 
 	// Use our custom share intent manager hook
@@ -76,6 +79,17 @@ export default function RootLayout() {
 
 		return () => clearTimeout(routerTimer);
 	}, [checkApolloReadiness, updateReadinessState]);
+
+	// Daily reminders (decision 0012): count launches for the Home offer; once signed in, re-send the
+	// push token for people who opted in and open the save when a reminder is tapped.
+	useEffect(() => {
+		countAppOpen();
+	}, []);
+	useEffect(() => {
+		if (!isAuthenticated) return;
+		refreshPushToken();
+		return listenForNotificationTaps();
+	}, [isAuthenticated]);
 
 	// Show loading screen until fonts are loaded (minimum requirement)
 	if (!loaded) {
