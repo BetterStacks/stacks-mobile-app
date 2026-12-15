@@ -2,7 +2,6 @@ import React, {type ComponentRef, useCallback, useEffect, useRef, useState} from
 import {
 	ActivityIndicator,
 	Image,
-	KeyboardAvoidingView,
 	Linking,
 	Modal,
 	Platform,
@@ -14,6 +13,7 @@ import {
 	View,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {KeyboardAvoidingView} from 'react-native-keyboard-controller';
 import {StatusBar} from 'expo-status-bar';
 import {router, useLocalSearchParams} from 'expo-router';
 import {useApolloClient, useQuery} from '@apollo/client';
@@ -22,8 +22,7 @@ import uuid from 'react-native-uuid';
 import {ArrowUp, History, ImageIcon, Paperclip, SquarePen, Square, X} from 'lucide-react-native';
 
 import {useStacksTheme} from '@/constants/stacksTheme';
-import {deviceRegion, openUpgrade} from '@/hooks/usePlanStatus';
-import {canShowPurchase} from '@/lib/plan';
+import {openUpgrade, usePlanStatus} from '@/hooks/usePlanStatus';
 import {openSave} from '@/lib/navigation/openSave';
 import {streamAsk} from '@/lib/ask/client';
 import {statusLabel, type AskSource, type AskStatus} from '@/lib/ask/stream';
@@ -90,8 +89,10 @@ export default function AskScreen() {
 		skip: !context.itemId,
 		errorPolicy: 'all',
 	});
-	const canBuy = canShowPurchase(Platform.OS, deviceRegion());
-	const card = limitCard(usage.data?.user, {reachedLimit, canBuy});
+	const plan = usePlanStatus();
+	// the count is for the free plan only (not a trial, a subscription or a lifetime deal), as on the web
+	const metered = !!plan.user && (plan.status.kind === 'free' || plan.status.kind === 'trial_ended');
+	const card = limitCard(usage.data?.user, {reachedLimit, canBuy: plan.canBuy, metered});
 
 	const patchTurn = useCallback((id: string, patch: Partial<Turn>) => {
 		setMessages(list => list.map(m => (m.id === id ? {...m, ...patch} : m)));
@@ -111,9 +112,11 @@ export default function AskScreen() {
 			const final = await streamAsk({chatId: id, messages: sent, context: ctx}, s => {
 				patchTurn(answerId, {text: s.text, meta: s.metadata, status: s.status});
 			}, abort.signal);
-			if (abortRef.current === abort) abortRef.current = null;
+			// a newer question replaced this one (it aborted this run): leave the screen to that one
+			const current = abortRef.current === abort;
+			if (current) abortRef.current = null;
 			const err = final.error ? parseAskError(final.error) : null;
-			if (err?.kind === 'ask_limit') {
+			if (err?.kind === 'ask_limit' && current) {
 				// the limit card says it; the question stays, the empty answer goes
 				setReachedLimit(err.limit ?? usage.data?.user?.asks_limit ?? 20);
 				setMessages(list => list.filter(m => m.id !== answerId));
@@ -127,7 +130,7 @@ export default function AskScreen() {
 					awaitingConfirm: final.awaitingConfirm,
 				});
 			}
-			setBusy(false);
+			if (current) setBusy(false);
 			usage.refetch().catch(() => {});
 		},
 		[patchTurn, usage],
@@ -222,7 +225,7 @@ export default function AskScreen() {
 	return (
 		<SafeAreaView style={[styles.screen, {backgroundColor: c.paper}]} edges={['top']}>
 			<StatusBar style={isDark ? 'light' : 'dark'} />
-			<KeyboardAvoidingView style={{flex: 1}} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+			<KeyboardAvoidingView style={{flex: 1}} behavior="padding">
 				<View style={styles.header}>
 					<Text accessibilityRole="header" style={[type.screenTitle, {color: c.ink, flex: 1}]}>Ask</Text>
 					<IconButton label="Recent chats" onPress={() => setHistoryOpen(true)}>

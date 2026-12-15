@@ -51,11 +51,20 @@ export type LimitCard = {title: string; body: string; /** link to the plan with 
  */
 export function limitCard(
 	usage: AskUsage | null | undefined,
-	opts: {now?: Date; reachedLimit?: number | null; canBuy?: boolean} = {},
+	opts: {
+		now?: Date;
+		reachedLimit?: number | null;
+		canBuy?: boolean;
+		/**
+		 * the user is on the free plan (no trial running, not paying, not lifetime): the count only
+		 * shows then, as on the web. The route's 402 shows whatever this says.
+		 */
+		metered?: boolean;
+	} = {},
 ): LimitCard | null {
 	const now = opts.now ?? new Date();
 	const canBuy = opts.canBuy ?? false;
-	const counted = asksLeft(usage);
+	const counted = opts.metered === false ? null : asksLeft(usage);
 	const reached = typeof opts.reachedLimit === 'number' && opts.reachedLimit > 0 ? opts.reachedLimit : null;
 	if (reached !== null || counted?.left === 0) {
 		const limit = reached ?? counted?.limit ?? FREE_ASKS_PER_MONTH;

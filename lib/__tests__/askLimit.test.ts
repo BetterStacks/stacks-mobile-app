@@ -26,6 +26,13 @@ describe('ask limit', () => {
 		expect(limitCard({asks_limit: null}, {now})).toBeNull();
 	});
 
+	it('never counts for someone not on the free plan (trial, paid, lifetime)', () => {
+		expect(limitCard({asks_limit: 20, asks_remaining: 2}, {now, metered: false})).toBeNull();
+		expect(limitCard({asks_limit: 20, asks_remaining: 0}, {now, metered: false})).toBeNull();
+		// the route said the limit is reached: that always shows
+		expect(limitCard(null, {now, metered: false, reachedLimit: 20})?.title).toBe("You've used your 20 free asks this month");
+	});
+
 	it('says the limit is reached from the count or from the route', () => {
 		expect(limitCard({asks_limit: 20, asks_remaining: 0}, {now})?.title).toBe("You've used your 20 free asks this month");
 		expect(limitCard(null, {now, reachedLimit: 25})?.title).toBe("You've used your 25 free asks this month");
