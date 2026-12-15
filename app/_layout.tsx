@@ -150,7 +150,8 @@ function AppContent({
 					<Stack.Screen name="dashboard" options={{ headerShown: false }} />
 					<Stack.Screen name="web-view" options={{ headerShown: false }} />
 					<Stack.Screen name="save/[id]" options={{ headerShown: false }} />
-					<Stack.Screen name="page/[id]" options={{ headerShown: false }} />
+					{/* no swipe-back: Back / Done save pending edits before the page closes */}
+					<Stack.Screen name="page/[id]" options={{ headerShown: false, gestureEnabled: false }} />
 					{/* The previous Ask (files and images on your own key), reachable from the new Ask tab. */}
 					<Stack.Screen name="ask-classic" options={{ title: 'Classic Ask', headerBackTitle: 'Ask' }} />
 					<Stack.Screen name="+not-found" />
