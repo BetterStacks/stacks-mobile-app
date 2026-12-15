@@ -28,3 +28,13 @@ describe('decodeEntities', () => {
 		expect(decodeEntities('&amp;lt;')).toBe('&lt;');
 	});
 });
+
+import {cleanTitle} from '../saves';
+
+describe('cleanTitle', () => {
+	it('treats stored placeholder words as no title', () => {
+		expect(cleanTitle('undefined')).toBe('');
+		expect(cleanTitle(' null ')).toBe('');
+		expect(cleanTitle('Figma&#39;s plans')).toBe("Figma's plans");
+	});
+});

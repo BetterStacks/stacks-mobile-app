@@ -40,7 +40,13 @@ export function decodeEntities(text: string): string {
 		.replace(/&amp;/g, '&');
 }
 
+/** A usable title, or '' (old imports stored the words "undefined" or "null" as titles). */
+export function cleanTitle(title: string | null | undefined): string {
+	const t = decodeEntities((title ?? '').trim());
+	return /^(undefined|null|untitled)$/i.test(t) ? '' : t;
+}
+
 export function displayTitle(s: {title?: string | null; target_url?: string | null}): string {
-	const t = decodeEntities((s.title ?? '').trim());
+	const t = cleanTitle(s.title);
 	return t || hostOf(s.target_url) || 'Untitled';
 }

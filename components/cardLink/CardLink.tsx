@@ -1,6 +1,6 @@
 import {Link} from "@/lib/types/Link";
 import React, {useCallback, useEffect, useRef, useState} from "react";
-import {decodeEntities} from "@/lib/saves";
+import {cleanTitle, decodeEntities} from "@/lib/saves";
 import {CardHeart} from "@/components/save/HeartButton";
 import {ColorSchemeName, Image, Linking, Pressable, Text, useColorScheme, View, type ListViewToken as ViewToken,} from "react-native";
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -678,7 +678,7 @@ export const CardLink: React.FC<Props> = ({
                   <>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Text numberOfLines={2} style={[isDark ? styles.linkTitle__dark : styles.linkTitle, { flex: 1, marginRight: 10 }]}>
-                        {decodeEntities(link.title)}
+                        {cleanTitle(link.title) || link.target_url?.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] || 'Untitled'}
                       </Text>
                       {typeof link.heart_count === 'number' && (
                         <View style={{ alignSelf: 'flex-start', marginTop: -10, marginRight: 2 }}>
