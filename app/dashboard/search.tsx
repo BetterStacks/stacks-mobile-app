@@ -9,7 +9,9 @@ import {useStacksTheme} from '@/constants/stacksTheme';
 import {SEARCH_COUNTS} from '@/lib/library/documents';
 import {COUNT_CAP, countLabel, readSearchCounts, SEARCH_SCOPES, searchRequest, searchTerm, type RawSave, type SearchScopeKey} from '@/lib/library/model';
 import {usePagedSaves} from '@/hooks/usePagedSaves';
-import {SaveListRow} from '@/components/saves/SaveListRow';
+import {CardLink} from '@/components/cardLink/CardLink';
+import {useCardVisibility} from '@/hooks/useCardVisibility';
+import type {Link} from '@/lib/types/Link';
 import {Chip, ChipRow} from '@/components/saves/Chips';
 import {reviewTriggerService} from '@/lib/services/reviewTriggerService';
 
@@ -78,11 +80,12 @@ export default function SearchScreen() {
 		router.push({pathname: '/dashboard/ai', params: {q: term}} as any);
 	}, [router, term]);
 
+	const cards = useCardVisibility();
 	const renderItem = useCallback(
 		({item, index}: {item: RawSave; index: number}) => (
-			<SaveListRow s={item} first={index === 0} last={index === list.items.length - 1} />
+			<View style={{marginBottom: 12}}><CardLink link={item as unknown as Link} viewableItems={cards.viewableItems} isSearchResult /></View>
 		),
-		[list.items.length],
+		[cards.viewableItems],
 	);
 
 	const askChip = term ? (
@@ -182,6 +185,7 @@ export default function SearchScreen() {
 			</View>
 
 			<FlatList
+				{...cards.listProps}
 				data={term ? list.items : []}
 				keyExtractor={item => String(item.id)}
 				renderItem={renderItem}

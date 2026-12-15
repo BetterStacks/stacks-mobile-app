@@ -138,7 +138,7 @@ function AppContent({
 		<NavigationThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
 			<ApolloProvider client={client}>
 				<Stack>
-					<Stack.Screen name="index" options={{ headerShown: false }} />
+					<Stack.Screen name="index" options={{ headerShown: false, title: 'Back' }} />
 					<Stack.Screen name="signup" options={{ title: 'Sign Up' }} />
 					<Stack.Screen
 						name="signin"

@@ -184,6 +184,33 @@ export const QUERY_MAP_LOCATIONS = gql`
   }
 `;
 
+/**
+ * Home's "Came in lately": the user's newest saves (orderBy 3 = newest saved). Not links(recent:
+ * true), which on the backend means notification links (shared with you), not your latest saves.
+ */
+export const QUERY_LATEST_SAVES = gql`
+  query QUERY_LATEST_SAVES($perPage: Int) {
+    links(page: 1, perPage: $perPage, orderBy: 3) {
+      id
+      target_url
+      description
+      title
+      image_url
+      created_at
+      favicon_url
+      stacks
+      is_user_page
+      user_page {
+        id
+      }
+      collections {
+        id
+        name: title
+      }
+    }
+  }
+`;
+
 export const QUERY_RECENT_LINKS = gql`
   query QUERY_RECENT_LINKS {
     links(recent: true) {

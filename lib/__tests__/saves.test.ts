@@ -18,3 +18,13 @@ describe('saves helpers', () => {
 		expect(displayTitle({title: 'Hello'})).toBe('Hello');
 	});
 });
+
+import {decodeEntities} from '../saves';
+
+describe('decodeEntities', () => {
+	it('shows characters, not entities', () => {
+		expect(decodeEntities('Pricing for Figma&#39;s Free plan')).toBe("Pricing for Figma's Free plan");
+		expect(decodeEntities('A &amp; B &quot;C&quot; &#x2014; D')).toBe('A & B "C" \u2014 D');
+		expect(decodeEntities('&amp;lt;')).toBe('&lt;');
+	});
+});

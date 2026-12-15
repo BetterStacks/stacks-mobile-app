@@ -32,7 +32,9 @@ import {
 	type ViewKey,
 } from '@/lib/library/model';
 import {usePagedSaves} from '@/hooks/usePagedSaves';
-import {SaveListRow} from '@/components/saves/SaveListRow';
+import {CardLink} from '@/components/cardLink/CardLink';
+import {useCardVisibility} from '@/hooks/useCardVisibility';
+import type {Link} from '@/lib/types/Link';
 import {BottomSheet, Chip, ChipRow, SheetOption} from '@/components/saves/Chips';
 import {LibraryShortcuts} from '@/components/library/LibraryShortcuts';
 import BottomDrawer from '@/components/BottomDrawer/BottomDrawer';
@@ -161,11 +163,12 @@ export default function LibraryScreen() {
 		setStack(undefined);
 	};
 
+	const cards = useCardVisibility();
 	const renderItem = useCallback(
 		({item, index}: {item: RawSave; index: number}) => (
-			<SaveListRow s={item} first={index === 0} last={index === list.items.length - 1} />
+			<View style={{marginBottom: 12}}><CardLink link={item as unknown as Link} viewableItems={cards.viewableItems} /></View>
 		),
-		[list.items.length],
+		[cards.viewableItems],
 	);
 
 	const filterCount = activeFilterCount(filters);
@@ -287,6 +290,7 @@ export default function LibraryScreen() {
 		<SafeAreaView style={[styles.screen, {backgroundColor: c.paper}]} edges={['top']}>
 			{isFocused && <StatusBar style={isDark ? 'light' : 'dark'} />}
 			<FlatList
+				{...cards.listProps}
 				data={list.items}
 				keyExtractor={item => String(item.id)}
 				renderItem={renderItem}

@@ -27,7 +27,20 @@ export function sourceLabel(url: string | null | undefined): string {
 	}
 }
 
+/** Titles scraped from pages sometimes keep HTML entities ("Figma&#39;s"); show the characters. */
+export function decodeEntities(text: string): string {
+	return text
+		.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+		.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+		.replace(/&quot;/g, '"')
+		.replace(/&apos;/g, "'")
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&nbsp;/g, ' ')
+		.replace(/&amp;/g, '&');
+}
+
 export function displayTitle(s: {title?: string | null; target_url?: string | null}): string {
-	const t = (s.title ?? '').trim();
+	const t = decodeEntities((s.title ?? '').trim());
 	return t || hostOf(s.target_url) || 'Untitled';
 }

@@ -1,5 +1,8 @@
 import React from 'react';
-import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Image, Pressable, StyleSheet, Text, View, type ListViewToken as ViewToken} from 'react-native';
+import {useSharedValue} from 'react-native-reanimated';
+import {CardLink} from '@/components/cardLink/CardLink';
+import {Link} from '@/lib/types/Link';
 import {router} from 'expo-router';
 import {FileText, Linkedin, PlayCircle} from 'lucide-react-native';
 import {useStacksTheme} from '@/constants/stacksTheme';
@@ -63,25 +66,20 @@ export function SaveRow({s}: {s: HomeSave}) {
 	);
 }
 
-/** One card in "Worth another look". */
-export function WorthCard({s}: {s: HomeSave}) {
-	const {c, radius} = useStacksTheme();
-	const title = displayTitle(s);
-	const meta = [sourceLabel(s.target_url), `saved ${savedWhen(s.created_at)}`].join(' · ');
+/** Width of a "Worth another look" card; the row scrolls sideways. */
+export const WORTH_CARD_WIDTH = 272;
+
+/**
+ * One card in "Worth another look": the app's own save card (components/cardLink/CardLink), the
+ * same one All links and collections use, at a fixed width so the row can scroll sideways.
+ */
+export function WorthCard({s, index}: {s: HomeSave; index: number}) {
+	// CardLink fades cards in as they scroll into a list's view; here every card is on screen.
+	const visible = useSharedValue<ViewToken[]>([{item: {id: s.id}, key: String(s.id), index, isViewable: true}]);
 	return (
-		<Pressable
-			accessibilityRole="link"
-			accessibilityLabel={`${title}, ${meta}`}
-			onPress={() => openSave(router, s.id)}
-			style={({pressed}) => [
-				styles.card,
-				{backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.md, opacity: pressed ? 0.85 : 1},
-			]}
-		>
-			<Thumb s={s} size={{width: '100%', height: 70}} />
-			<Text numberOfLines={2} style={{fontSize: 13, lineHeight: 17, fontWeight: '500', color: c.ink}}>{title}</Text>
-			<Text numberOfLines={1} style={{fontSize: 12, color: c.muted}}>{meta}</Text>
-		</Pressable>
+		<View style={{width: WORTH_CARD_WIDTH}}>
+			<CardLink link={s as unknown as Link} viewableItems={visible} />
+		</View>
 	);
 }
 
@@ -89,5 +87,4 @@ const styles = StyleSheet.create({
 	center: {alignItems: 'center', justifyContent: 'center'},
 	row: {flexDirection: 'row', gap: 12, padding: 12, borderWidth: 1},
 	rowText: {flex: 1, minWidth: 0, gap: 3, justifyContent: 'center'},
-	card: {flex: 1, padding: 12, gap: 8, borderWidth: 1},
 });

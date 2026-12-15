@@ -1,5 +1,6 @@
 import {Link} from "@/lib/types/Link";
 import React, {useCallback, useEffect, useRef, useState} from "react";
+import {decodeEntities} from "@/lib/saves";
 import {ColorSchemeName, Image, Linking, Pressable, Text, useColorScheme, View, type ListViewToken as ViewToken,} from "react-native";
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Animated, {Easing, useAnimatedStyle, withDelay, withTiming,} from "react-native-reanimated";
@@ -534,7 +535,7 @@ export const CardLink: React.FC<Props> = ({
               isDark ? styles.linkTitle__dark : styles.linkTitle, 
               { marginTop: 8, marginBottom: 0 }
             ]}>
-              {link.title || "Voice Recording"}
+              {decodeEntities(link.title || "Voice Recording")}
             </Text>
           </View>
 
@@ -676,7 +677,7 @@ export const CardLink: React.FC<Props> = ({
                   <>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Text numberOfLines={2} style={[isDark ? styles.linkTitle__dark : styles.linkTitle, { flex: 1, marginRight: 10 }]}>
-                        {link.title}
+                        {decodeEntities(link.title)}
                       </Text>
                       <Pressable
                         onPress={handleLongPress}

@@ -6,11 +6,11 @@ import {router} from 'expo-router';
 import {useQuery} from '@apollo/client';
 import {Search} from 'lucide-react-native';
 import {useStacksTheme} from '@/constants/stacksTheme';
-import {QUERY_RECALL_LINKS, QUERY_RECENT_LINKS} from '@/lib/api/graphql/queries';
+import {QUERY_LATEST_SAVES, QUERY_RECALL_LINKS} from '@/lib/api/graphql/queries';
 import {greeting, pickWorthAnotherLook} from '@/lib/plan';
 import {usePlanStatus} from '@/hooks/usePlanStatus';
 import {TrialCard} from '@/components/home/TrialCard';
-import {HomeSave, SaveRow, WorthCard} from '@/components/home/SaveItems';
+import {HomeSave, SaveRow, WORTH_CARD_WIDTH, WorthCard} from '@/components/home/SaveItems';
 import {ReminderOffer} from '@/components/home/ReminderOffer';
 
 /**
@@ -21,7 +21,7 @@ import {ReminderOffer} from '@/components/home/ReminderOffer';
 export default function HomeScreen() {
 	const {c, isDark, space, type} = useStacksTheme();
 	const plan = usePlanStatus();
-	const recent = useQuery<{links: HomeSave[]}>(QUERY_RECENT_LINKS, {fetchPolicy: 'cache-and-network'});
+	const recent = useQuery<{links: HomeSave[]}>(QUERY_LATEST_SAVES, {variables: {perPage: 4}, fetchPolicy: 'cache-and-network'});
 	const older = useQuery<{recall_links: HomeSave[]}>(QUERY_RECALL_LINKS, {
 		variables: {perPage: 30, page: 1},
 		fetchPolicy: 'cache-and-network',
@@ -29,7 +29,7 @@ export default function HomeScreen() {
 	const [ask, setAsk] = useState('');
 
 	const lately = (recent.data?.links ?? []).slice(0, 4);
-	const worth = useMemo(() => pickWorthAnotherLook(older.data?.recall_links ?? [], new Date(), 2), [older.data]);
+	const worth = useMemo(() => pickWorthAnotherLook(older.data?.recall_links ?? [], new Date(), 6), [older.data]);
 	const refreshing = recent.networkStatus === 4 || older.networkStatus === 4;
 
 	const submitAsk = () => {
@@ -101,10 +101,17 @@ export default function HomeScreen() {
 				{worth.length > 0 && (
 					<>
 						<SectionHead title="Worth another look" action="More" onAction={() => router.push('/dashboard/recall' as any)} />
-						<View style={styles.worthRow}>
-							{worth.map(s => <WorthCard key={s.id} s={s} />)}
-							{worth.length === 1 && <View style={{flex: 1}} />}
-						</View>
+						<ScrollView
+							horizontal
+							showsHorizontalScrollIndicator={false}
+							decelerationRate="fast"
+							snapToInterval={WORTH_CARD_WIDTH + 12}
+							snapToAlignment="start"
+							style={styles.worthScroll}
+							contentContainerStyle={styles.worthRow}
+						>
+							{worth.map((s, i) => <WorthCard key={s.id} s={s} index={i} />)}
+						</ScrollView>
 					</>
 				)}
 
@@ -135,5 +142,7 @@ const styles = StyleSheet.create({
 	askBox: {flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1},
 	askInput: {flex: 1, fontSize: 15, paddingVertical: 12},
 	sectionHead: {flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4},
-	worthRow: {flexDirection: 'row', gap: 10},
+	// Bleeds to the screen edges (the page has 20px side padding) so cards scroll in from the edge.
+	worthScroll: {marginHorizontal: -20},
+	worthRow: {flexDirection: 'row', gap: 12, paddingHorizontal: 20, alignItems: 'flex-start'},
 });

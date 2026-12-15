@@ -1,3 +1,4 @@
+import {decodeEntities} from '@/lib/saves';
 /**
  * Pure helpers behind the Search and Library tabs (tested in lib/__tests__/library.test.ts).
  *
@@ -95,7 +96,7 @@ export function kindLabel(s: RawSave): string {
 }
 
 export function displayTitle(s: RawSave): string {
-	const t = (s.title ?? '').replace(/\s+/g, ' ').trim();
+	const t = decodeEntities((s.title ?? '').replace(/\s+/g, ' ').trim());
 	if (t) return t;
 	const kind = tileKind(s);
 	if (kind === 'note') return 'Quick note';
