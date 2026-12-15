@@ -4,7 +4,6 @@
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
@@ -111,5 +110,6 @@
     "tailwindcss": "3.3.2",
     "typescript": "~6.0.3"
   },
+  "license": "PolyForm-Strict-1.0.0",
   "private": true
 }
