@@ -22,6 +22,7 @@
       "bundleIdentifier": "com.betterstacks",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryUsageDescription": "Stacks opens your photo library when you choose a photo or screenshot to upload, for example a recipe screenshot you want to keep in a collection.",
         "NSMicrophoneUsageDescription": "Stacks uses the microphone when you record a voice note, for example a quick idea you want saved alongside your links."
       },
