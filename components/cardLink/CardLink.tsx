@@ -15,7 +15,7 @@ import {createSoundAsync, type LegacySound} from '@/lib/audio/legacySound';
 import BottomDrawer from "../BottomDrawer/BottomDrawer";
 import EditLinkView from "../BottomDrawer/EditLinkView";
 import {useRouter} from "expo-router";
-import {openSave} from "@/lib/navigation/openSave";
+import {openSaveOrDocument} from "@/lib/navigation/openSave";
 import {reviewTriggerService} from "@/lib/services/reviewTriggerService";
 
 // Static variable to track the currently playing note
@@ -105,7 +105,7 @@ export const CardLink: React.FC<Props> = ({
 
     // A tap opens the save's detail screen (app/save/[id].tsx); "Open original" there goes on to
     // the page, file or in-app browser. The book icon still opens the in-app browser directly.
-    if (openSave(router, link.id)) {
+    if (openSaveOrDocument(router, link)) {
       return;
     }
 

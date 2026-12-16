@@ -55,6 +55,7 @@ export type Link = {
   }
   is_quick_note: boolean;
   is_voice_note: boolean;
+  is_uploaded_file?: boolean | null;
   collections: Collection[];
   user_repositories: UserRepository[];
   link_content?: string;

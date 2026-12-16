@@ -4,7 +4,7 @@ import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import {gql, useApolloClient, useMutation, useQuery} from '@apollo/client';
-import {Bell, ChevronLeft, Copy, EyeOff, Eye, Ellipsis, FolderPlus, Heart, Share as ShareIcon, Tag, Trash2} from 'lucide-react-native';
+import {Bell, ChevronLeft, Copy, ExternalLink, EyeOff, Eye, Ellipsis, FileText, FolderPlus, Heart, Share as ShareIcon, Tag, Trash2} from 'lucide-react-native';
 import {Toast} from 'toastify-react-native';
 import * as Clipboard from 'expo-clipboard';
 import Markdown from 'react-native-markdown-display';
@@ -17,6 +17,7 @@ import {setIsReminderModalVisible} from '@/lib/apollo/store/handlers';
 import {displayTitle} from '@/lib/saves';
 import {askAboutRoute} from '@/lib/navigation/openSave';
 import {heartFlames} from '@/lib/hearts';
+import {fileRoute, isOfficeUpload} from '@/lib/officeDocs';
 import {
 	bodyText,
 	bodyIsMarkdown,
@@ -254,6 +255,11 @@ export default function SaveDetailScreen() {
 		router.push({pathname: '/web-view', params: {url: encodeURIComponent(fallbackUrl), title: encodeURIComponent(t)}} as any);
 	};
 
+	// Word, PowerPoint, Excel and CSV uploads open in the in-app document viewer (app/file/[id].tsx);
+	// Open original stays in More.
+	const isOfficeDoc = !!save && isOfficeUpload(save);
+	const openDocument = () => router.push(fileRoute(id, save?.uploaded_file?.filename || title) as any);
+
 	const openLabel = kind === 'page' || kind === 'quick_note' ? 'Edit' : 'Open original';
 	const canOpen = !!save && (kind === 'page' ? !!save.user_page?.id : kind === 'quick_note' ? !!save.quick_note?.id : !!originalUrl(save));
 	const showImage = !!save?.image_url && (kind === 'file' ? save.uploaded_file?.category === 'image' : !body && !short);
@@ -373,7 +379,15 @@ export default function SaveDetailScreen() {
 						>
 							<Text style={{fontSize: 14.5, color: c.ink}}>Ask about this</Text>
 						</Pressable>
-						{canOpen && (
+						{isOfficeDoc ? (
+							<Pressable
+								accessibilityRole="button"
+								onPress={openDocument}
+								style={({pressed}) => [styles.pill, {backgroundColor: c.brand, opacity: pressed ? 0.85 : 1}]}
+							>
+								<Text style={{fontSize: 14.5, fontWeight: '500', color: c.onBrand}}>Open document</Text>
+							</Pressable>
+						) : canOpen && (
 							<Pressable
 								accessibilityRole="button"
 								onPress={openOriginal}
@@ -403,6 +417,12 @@ export default function SaveDetailScreen() {
 								label={domainExclusionLabel(siteExcluded)}
 								onPress={() => afterSheet(toggleSiteInRecall)}
 							/>
+						)}
+						{isOfficeDoc && (
+							<SheetRow icon={<FileText size={20} color={c.ink} strokeWidth={1.8} />} label="Open document" onPress={() => afterSheet(openDocument)} />
+						)}
+						{isOfficeDoc && canOpen && (
+							<SheetRow icon={<ExternalLink size={20} color={c.ink} strokeWidth={1.8} />} label="Open original" onPress={() => afterSheet(openOriginal)} />
 						)}
 						<SheetRow icon={<ShareIcon size={20} color={c.ink} strokeWidth={1.8} />} label="Share" onPress={() => afterSheet(share)} />
 						{link && <SheetRow icon={<Copy size={20} color={c.ink} strokeWidth={1.8} />} label="Copy link" onPress={() => afterSheet(copyLink)} />}
