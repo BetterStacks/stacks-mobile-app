@@ -1,5 +1,5 @@
 import React, {type ReactNode} from 'react';
-import {Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Check} from 'lucide-react-native';
 import {useStacksTheme} from '@/constants/stacksTheme';
@@ -57,14 +57,18 @@ export function BottomSheet({visible, title, onClose, children, footer}: {
 	footer?: ReactNode;
 }) {
 	const {c, radius, type} = useStacksTheme();
-	const {bottom} = useSafeAreaInsets();
+	const {bottom, top} = useSafeAreaInsets();
+	const {height} = useWindowDimensions();
 	return (
 		<Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
 			<Pressable style={[StyleSheet.absoluteFill, {backgroundColor: c.scrim}]} onPress={onClose} accessibilityLabel="Close" />
-			<View style={[styles.sheet, {backgroundColor: c.paper, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: bottom + 16}]}>
+			{/* At most ~75% of the screen; a long list (many workspaces) scrolls inside it. */}
+			<View style={[styles.sheet, {backgroundColor: c.paper, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingBottom: bottom + 16, maxHeight: Math.min(height * 0.75, height - top - 24)}]}>
 				<View style={[styles.grabber, {backgroundColor: c.line}]} />
 				<Text accessibilityRole="header" style={[type.sectionTitle, {color: c.ink, marginBottom: 8}]}>{title}</Text>
-				{children}
+				<ScrollView style={styles.sheetBody} bounces={false} showsVerticalScrollIndicator keyboardShouldPersistTaps="handled">
+					{children}
+				</ScrollView>
 				{footer}
 			</View>
 		</Modal>
@@ -95,5 +99,6 @@ const styles = StyleSheet.create({
 	chipRow: {gap: 8, paddingRight: 20},
 	sheet: {position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 10},
 	grabber: {alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: 12},
+	sheetBody: {flexGrow: 0, flexShrink: 1},
 	option: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, borderBottomWidth: StyleSheet.hairlineWidth},
 });
