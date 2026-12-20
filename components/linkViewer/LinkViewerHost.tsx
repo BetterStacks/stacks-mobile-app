@@ -274,8 +274,8 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 
 	const onShouldStart = useCallback((r: {url: string; isTopFrame?: boolean}) => {
 		if (staysInViewer(r.url)) return true;
-		// mailto:, tel:, app links: hand them to the system.
-		Linking.openURL(r.url).catch(() => {});
+		// mailto:, tel:, app links the reader tapped: hand them to the system (never for a frame inside the page).
+		if (r.isTopFrame !== false) Linking.openURL(r.url).catch(() => {});
 		return false;
 	}, []);
 
@@ -375,6 +375,8 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 							atTop.set(e.nativeEvent.contentOffset.y <= 0.5);
 						}}
 						onMessage={e => speech.onMessage(e.nativeEvent.data)}
+						// Every scheme reaches onShouldStart (the default list would hand about:srcdoc frames to Linking).
+						originWhitelist={['*']}
 						onShouldStartLoadWithRequest={onShouldStart}
 						setSupportMultipleWindows={false}
 						allowsInlineMediaPlayback
