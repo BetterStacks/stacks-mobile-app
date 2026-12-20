@@ -3,7 +3,7 @@ import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useRouter} from 'expo-router';
 import {File, FileText, Heart, Image as ImageIcon, Linkedin, Mic, NotebookPen, PlayCircle} from 'lucide-react-native';
 import {useStacksTheme} from '@/constants/stacksTheme';
-import {openSaveOrDocument} from '@/lib/navigation/openSave';
+import {openSaveOrLink} from '@/lib/navigation/openSave';
 import {displayTitle, heartBadge, rowMeta, tileKind, type RawSave} from '@/lib/library/model';
 
 /** The square at the start of a row: the save's image, or a tile for its kind (Search.dc.html). */
@@ -80,7 +80,7 @@ export const SaveListRow = memo(function SaveListRow({s, first, last}: Props) {
 		<Pressable
 			accessibilityRole="button"
 			accessibilityLabel={`${title}, ${meta}`}
-			onPress={() => openSaveOrDocument(router, s)}
+			onPress={e => openSaveOrLink(router, s, e)}
 			style={({pressed}) => [
 				styles.row,
 				{

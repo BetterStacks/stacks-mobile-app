@@ -6,6 +6,7 @@
  * Takes the router so it works with both expo-router's `router` and `useRouter()`.
  */
 import {fileRoute, isOfficeUpload} from '../officeDocs';
+import {isWebSave, measureFrom, openLink} from '../linkViewer';
 
 export type SaveRoute = {pathname: '/save/[id]'; params: {id: string}};
 
@@ -35,6 +36,35 @@ export function openSaveOrDocument(
 		return true;
 	}
 	return openSave(router, s.id);
+}
+
+type TappedSave = {
+	id: string | number | null | undefined;
+	title?: string | null;
+	target_url?: string | null;
+	image_url?: string | null;
+	heart_count?: number | null;
+	is_user_page?: boolean | null;
+	user_page?: unknown;
+	is_quick_note?: boolean | null;
+	is_voice_note?: boolean | null;
+	is_uploaded_file?: boolean | null;
+};
+
+/**
+ * A card tap, X style: a web save opens its page with the card docked at the bottom (the dock
+ * expands to the detail screen). Pages, notes, voice notes, files and documents open as before.
+ * Pass the press event so the card can fly from where it was tapped.
+ */
+export function openSaveOrLink(router: RouterLike, s: TappedSave, pressEvent?: unknown): boolean {
+	if (s.id === null || s.id === undefined || String(s.id).trim() === '') return false;
+	if (!isWebSave(s) || isOfficeUpload(s)) return openSaveOrDocument(router, s);
+	const id = s.id;
+	const url = String(s.target_url);
+	measureFrom(pressEvent).then(from =>
+		openLink({url, title: s.title, saveId: id, save: {id, title: s.title, image_url: s.image_url, heart_count: s.heart_count}, from}),
+	);
+	return true;
 }
 
 /** The Ask tab with this save attached (the Ask screen reads `about`). */

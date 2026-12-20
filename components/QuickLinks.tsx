@@ -1,8 +1,9 @@
-import {ColorSchemeName, FlatList, Image, Linking, StyleSheet, Text, TouchableOpacity, View} from "react-native";
+import {ColorSchemeName, FlatList, Image, StyleSheet, Text, TouchableOpacity, View} from "react-native";
 import {useQuery} from "@apollo/client";
 import {ExternalLink} from "lucide-react-native";
 import {QUERY_QUICK_LINKS} from "@/lib/api/graphql/queries";
 import {Loader} from "./Loader";
+import {openLink} from "@/lib/linkViewer";
 
 type QuickLink = {
   domain: string;
@@ -23,11 +24,7 @@ type QuickLinksScreenProps = {
 
 const QuickLinkCard = ({ link, isDark }: QuickLinkCardProps) => {
   const handlePress = async () => {
-    try {
-      await Linking.openURL(link.target_url);
-    } catch (error) {
-      console.error("Error opening URL:", error);
-    }
+    openLink({url: link.target_url, title: link.title});
   };
 
   return (

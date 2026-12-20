@@ -2,7 +2,7 @@ import {Link} from "@/lib/types/Link";
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import {cleanTitle, decodeEntities} from "@/lib/saves";
 import {CardHeart} from "@/components/save/HeartButton";
-import {ColorSchemeName, Image, Linking, Pressable, Text, useColorScheme, View, type ListViewToken as ViewToken,} from "react-native";
+import {ColorSchemeName, Image, Pressable, Text, useColorScheme, View, type ListViewToken as ViewToken,} from "react-native";
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Animated, {Easing, useAnimatedStyle, withDelay, withTiming,} from "react-native-reanimated";
 import {styles} from "./CardLinkStyles";
@@ -15,7 +15,8 @@ import {createSoundAsync, type LegacySound} from '@/lib/audio/legacySound';
 import BottomDrawer from "../BottomDrawer/BottomDrawer";
 import EditLinkView from "../BottomDrawer/EditLinkView";
 import {useRouter} from "expo-router";
-import {openSaveOrDocument} from "@/lib/navigation/openSave";
+import {openSaveOrLink} from "@/lib/navigation/openSave";
+import {openLink} from "@/lib/linkViewer";
 import {reviewTriggerService} from "@/lib/services/reviewTriggerService";
 
 // Static variable to track the currently playing note
@@ -92,10 +93,11 @@ export const CardLink: React.FC<Props> = ({
   }, []);
   const targetUrl = link.target_url;
 
-  const handleOpenLink = useCallback(async () => {
+  const handleOpenLink = useCallback(async (e?: unknown) => {
     // Track search result interaction if this is a search result
+    // (not awaited: the press event has to be measured before it is released)
     if (isSearchResult) {
-      await reviewTriggerService.trackSearchResultInteraction();
+      void reviewTriggerService.trackSearchResultInteraction();
     }
 
     // Don't open voice notes with external links
@@ -105,7 +107,9 @@ export const CardLink: React.FC<Props> = ({
 
     // A tap opens the save's detail screen (app/save/[id].tsx); "Open original" there goes on to
     // the page, file or in-app browser. The book icon still opens the in-app browser directly.
-    if (openSaveOrDocument(router, link)) {
+    // A web save opens its page with this card docked at the bottom (X style); pages, notes,
+    // files and documents keep opening the detail screen or the document viewer.
+    if (openSaveOrLink(router, link, e)) {
       return;
     }
 
@@ -126,7 +130,7 @@ export const CardLink: React.FC<Props> = ({
       router.push(`/page/${link.user_page.id}` as any);
       return;
     }
-    Linking.openURL(targetUrl);
+    openLink({url: targetUrl, title: link.title, saveId: link.id});
   }, [targetUrl, setPdfViewerVisible, setVideoPlayerUri, setImageUri, link.is_voice_note, link.id, isSearchResult, router]);
 
   const handleReaderPress = useCallback((e: any) => {
@@ -140,15 +144,9 @@ export const CardLink: React.FC<Props> = ({
 
   const handleOpenWebView = useCallback((e: any) => {
     e.stopPropagation();
-    // Navigate to the web view screen with the link's URL
-    router.push({
-      pathname: '/web-view',
-      params: { 
-        url: encodeURIComponent(link.target_url),
-        title: encodeURIComponent(link.title || 'Web View')
-      }
-    });
-  }, [link, router]);
+    // The link card (lib/linkViewer.ts), already marked as saved.
+    openLink({url: link.target_url, title: link.title, saveId: link.id});
+  }, [link]);
 
   // Animation
   const rStyle = useAnimatedStyle(() => {
@@ -661,6 +659,8 @@ export const CardLink: React.FC<Props> = ({
                   isDark ? styles.webViewButton__dark : {}
                 ]}
                 onPress={handleOpenWebView}
+                accessibilityRole="button"
+                accessibilityLabel="Open page"
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
                 <Ionicons name="book-outline" size={16} color={isDark ? "#FFFFFF" : "#333333"} />

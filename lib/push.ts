@@ -14,6 +14,7 @@ import {
 	requestPermission,
 } from "@react-native-firebase/messaging";
 import {router} from "expo-router";
+import {openLink} from "@/lib/linkViewer";
 
 import client from "@/lib/apollo/client";
 import {MUTATION_SUBSCRIBE_NOTIFICATION} from "@/lib/api/graphql/mutations";
@@ -125,7 +126,15 @@ export function routeForNotification(data: Record<string, unknown> | undefined):
 
 /** Wires taps on reminders (app in background or closed). Returns an unsubscribe function. */
 export function listenForNotificationTaps(): () => void {
-	const open = (data: Record<string, unknown> | undefined) => router.push(routeForNotification(data) as never);
+	const open = (data: Record<string, unknown> | undefined) => {
+		const route = routeForNotification(data);
+		// The saved page opens in the link card over Home (queued until the card's host is up).
+		if (route.pathname === "/web-view" && route.params?.url) {
+			openLink({url: decodeURIComponent(route.params.url), title: decodeURIComponent(route.params.title ?? "")});
+			return;
+		}
+		router.push(route as never);
+	};
 	const m = getMessaging();
 	getInitialNotification(m)
 		.then(msg => msg && open(msg.data))

@@ -15,7 +15,7 @@ import {useStacksTheme} from '@/constants/stacksTheme';
 import {Link} from '@/lib/types/Link';
 import {MUTATION_HEART_LINK} from '@/lib/api/graphql/mutations';
 import {useRecallCards, useRecallFeedback} from '@/hooks/useRecallCards';
-import {askAboutRoute, openSave} from '@/lib/navigation/openSave';
+import {askAboutRoute, openSave, openSaveOrLink} from '@/lib/navigation/openSave';
 import {clampHearts, heartFlames, heartLabel, HEART_MAX} from '@/lib/hearts';
 import {displayTitle} from '@/lib/saves';
 import {
@@ -138,7 +138,8 @@ export default function RecallScreen() {
 			const link = current.link;
 			record(link.id, action);
 			void feedback(link, action);
-			if (action === 'open') openSave(router, link.id);
+			// A web save opens its page with the card docked at the bottom; anything else opens its detail.
+			if (action === 'open') openSaveOrLink(router, link);
 			if (action === 'ask') router.push(askAboutRoute(link.id) as any);
 			throwCard(action);
 		},

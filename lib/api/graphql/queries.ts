@@ -202,6 +202,9 @@ export const QUERY_LATEST_SAVES = gql`
       favicon_url
       stacks
       is_user_page
+      is_quick_note
+      is_voice_note
+      is_uploaded_file
       user_page {
         id
       }
@@ -819,6 +822,10 @@ export const QUERY_RECALL_SESSION = gql`
 					id
 					target_url
 					heart_count
+					is_user_page
+					is_quick_note
+					is_voice_note
+					is_uploaded_file
 					description
 					title
 					image_url

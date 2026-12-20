@@ -24,6 +24,7 @@ import {ArrowUp, History, ImageIcon, Paperclip, SquarePen, Square, X} from 'luci
 import {useStacksTheme} from '@/constants/stacksTheme';
 import {openUpgrade, usePlanStatus} from '@/hooks/usePlanStatus';
 import {openSave} from '@/lib/navigation/openSave';
+import {openLink} from '@/lib/linkViewer';
 import {streamAsk} from '@/lib/ask/client';
 import {statusLabel, type AskSource, type AskStatus} from '@/lib/ask/stream';
 import {citationNumber, linkCitations, sourceMeta, sourcesToShow} from '@/lib/ask/citations';
@@ -433,7 +434,7 @@ function Answer({m, chatId, onRetry}: {m: Turn; chatId: string; onRetry: () => v
 				);
 			}
 			return (
-				<Text key={node.key} style={{color: c.brandFg}} onPress={() => href && Linking.openURL(href).catch(() => {})}>
+				<Text key={node.key} style={{color: c.brandFg}} onPress={() => href && openLink({url: href})}>
 					{children}
 				</Text>
 			);

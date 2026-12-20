@@ -7,7 +7,7 @@ import {router} from 'expo-router';
 import {FileText, Linkedin, PlayCircle} from 'lucide-react-native';
 import {useStacksTheme} from '@/constants/stacksTheme';
 import {savedWhen} from '@/lib/plan';
-import {openSave} from '@/lib/navigation/openSave';
+import {openSaveOrLink} from '@/lib/navigation/openSave';
 import {displayTitle, saveKind, sourceLabel} from '@/lib/saves';
 
 export type HomeSave = {
@@ -18,6 +18,10 @@ export type HomeSave = {
 	created_at?: string | null;
 	is_user_page?: boolean | null;
 	user_page?: {id: string} | null;
+	heart_count?: number | null;
+	is_quick_note?: boolean | null;
+	is_voice_note?: boolean | null;
+	is_uploaded_file?: boolean | null;
 };
 
 function Thumb({s, size}: {s: HomeSave; size: {width: number | '100%'; height: number}}) {
@@ -51,7 +55,7 @@ export function SaveRow({s}: {s: HomeSave}) {
 		<Pressable
 			accessibilityRole="link"
 			accessibilityLabel={`${title}, ${meta}`}
-			onPress={() => openSave(router, s.id)}
+			onPress={e => openSaveOrLink(router, s, e)}
 			style={({pressed}) => [
 				styles.row,
 				{backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.md, opacity: pressed ? 0.85 : 1},
