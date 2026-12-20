@@ -52,7 +52,8 @@ export function samePage(a: string | null | undefined, b: string | null | undefi
 export function pickTitle(pageTitle: string | null | undefined, given: string | null | undefined, url: string): string {
 	const t = (pageTitle ?? '').trim();
 	// While loading, WebViews report the address (or "about:blank") as the title.
-	if (t && t !== url && !/^https?:\/\//i.test(t) && t !== 'about:blank') return t;
+	// (Android reports the address without its scheme while loading.)
+	if (t && !samePage(t, url) && !/^https?:\/\//i.test(t) && !/^[\w-]+(\.[\w-]+)+\/\S*$/.test(t) && t !== 'about:blank') return t;
 	const g = (given ?? '').trim();
 	if (g && !/^https?:\/\//i.test(g)) return g;
 	return domainOf(url) || url;

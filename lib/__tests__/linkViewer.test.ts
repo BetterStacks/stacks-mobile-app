@@ -41,6 +41,9 @@ describe('pickTitle', () => {
 		expect(pickTitle('https://a.com', 'Saved', 'https://a.com')).toBe('Saved');
 		expect(pickTitle('', 'https://a.com/x', 'https://www.a.com/x')).toBe('a.com');
 		expect(pickTitle('about:blank', null, 'https://a.com')).toBe('a.com');
+		// Android, while loading
+		expect(pickTitle('en.wikipedia.org/wiki/Bookmark', 'Saved', 'https://en.wikipedia.org/wiki/Bookmark')).toBe('Saved');
+		expect(pickTitle('www.a.com/x?y=1', null, 'https://www.a.com/x?y=1')).toBe('a.com');
 	});
 });
 
