@@ -656,6 +656,8 @@ export const CardLink: React.FC<Props> = ({
                   isDark ? styles.webViewButton__dark : {}
                 ]}
                 onPress={handleOpenWebView}
+                accessibilityRole="button"
+                accessibilityLabel="Open page"
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
                 <Ionicons name="book-outline" size={16} color={isDark ? "#FFFFFF" : "#333333"} />
