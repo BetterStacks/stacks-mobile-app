@@ -2,7 +2,7 @@ import {Link} from "@/lib/types/Link";
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import {cleanTitle, decodeEntities} from "@/lib/saves";
 import {CardHeart} from "@/components/save/HeartButton";
-import {ColorSchemeName, Image, Linking, Pressable, Text, useColorScheme, View, type ListViewToken as ViewToken,} from "react-native";
+import {ColorSchemeName, Image, Pressable, Text, useColorScheme, View, type ListViewToken as ViewToken,} from "react-native";
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Animated, {Easing, useAnimatedStyle, withDelay, withTiming,} from "react-native-reanimated";
 import {styles} from "./CardLinkStyles";
@@ -16,6 +16,7 @@ import BottomDrawer from "../BottomDrawer/BottomDrawer";
 import EditLinkView from "../BottomDrawer/EditLinkView";
 import {useRouter} from "expo-router";
 import {openSaveOrDocument} from "@/lib/navigation/openSave";
+import {openLink} from "@/lib/linkViewer";
 import {reviewTriggerService} from "@/lib/services/reviewTriggerService";
 
 // Static variable to track the currently playing note
@@ -126,7 +127,7 @@ export const CardLink: React.FC<Props> = ({
       router.push(`/page/${link.user_page.id}` as any);
       return;
     }
-    Linking.openURL(targetUrl);
+    openLink({url: targetUrl, title: link.title, saveId: link.id});
   }, [targetUrl, setPdfViewerVisible, setVideoPlayerUri, setImageUri, link.is_voice_note, link.id, isSearchResult, router]);
 
   const handleReaderPress = useCallback((e: any) => {
@@ -140,15 +141,9 @@ export const CardLink: React.FC<Props> = ({
 
   const handleOpenWebView = useCallback((e: any) => {
     e.stopPropagation();
-    // Navigate to the web view screen with the link's URL
-    router.push({
-      pathname: '/web-view',
-      params: { 
-        url: encodeURIComponent(link.target_url),
-        title: encodeURIComponent(link.title || 'Web View')
-      }
-    });
-  }, [link, router]);
+    // The link card (lib/linkViewer.ts), already marked as saved.
+    openLink({url: link.target_url, title: link.title, saveId: link.id});
+  }, [link]);
 
   // Animation
   const rStyle = useAnimatedStyle(() => {

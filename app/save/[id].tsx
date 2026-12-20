@@ -6,6 +6,7 @@ import {useLocalSearchParams, useRouter} from 'expo-router';
 import {gql, useApolloClient, useMutation, useQuery} from '@apollo/client';
 import {Bell, ChevronLeft, Copy, ExternalLink, EyeOff, Eye, Ellipsis, FileText, FolderPlus, Heart, Share as ShareIcon, Tag, Trash2} from 'lucide-react-native';
 import {Toast} from 'toastify-react-native';
+import {openLink} from '@/lib/linkViewer';
 import * as Clipboard from 'expo-clipboard';
 import Markdown from 'react-native-markdown-display';
 
@@ -86,18 +87,15 @@ export default function SaveDetailScreen() {
 					key={node.key}
 					style={{color: c.brandFg}}
 					onPress={() => {
-						if (/^https?:/i.test(href)) {
-							router.push({pathname: '/web-view', params: {url: encodeURIComponent(href), title: encodeURIComponent(href)}} as any);
-						} else if (href) {
-							Linking.openURL(href).catch(() => {});
-						}
+						// Web addresses open in the link card; mailto:, tel: and app links go to the system.
+						openLink({url: href});
 					}}
 				>
 					{children}
 				</Text>
 			);
 		},
-	}), [c, router]);
+	}), [c]);
 	const {bottom} = useSafeAreaInsets();
 
 	const {data, loading, error, refetch} = useQuery<{link: SaveDetail}>(QUERY_SAVE_DETAIL, {
@@ -231,7 +229,12 @@ export default function SaveDetailScreen() {
 			Linking.openURL(url).catch(() => Toast.error("Couldn't open this save", 'bottom'));
 			return;
 		}
-		router.push({pathname: '/web-view', params: {url: encodeURIComponent(url), title: encodeURIComponent(title)}} as any);
+		// Uploaded files (PDFs, images on iOS) keep the full-screen viewer; web pages open in the link card.
+		if (kind === 'file') {
+			router.push({pathname: '/web-view', params: {url: encodeURIComponent(url), title: encodeURIComponent(title)}} as any);
+			return;
+		}
+		openLink({url, title, saveId: id});
 	};
 
 	// The detail failed (offline, older backend): the row that was tapped still knows the address.
@@ -247,12 +250,7 @@ export default function SaveDetailScreen() {
 	}
 	const openFallback = () => {
 		if (!fallbackUrl) return;
-		if (!isWebUrl(fallbackUrl)) {
-			Linking.openURL(fallbackUrl).catch(() => {});
-			return;
-		}
-		const t = displayTitle(fallback ?? {});
-		router.push({pathname: '/web-view', params: {url: encodeURIComponent(fallbackUrl), title: encodeURIComponent(t)}} as any);
+		openLink({url: fallbackUrl, title: displayTitle(fallback ?? {}), saveId: id});
 	};
 
 	// Word, PowerPoint, Excel and CSV uploads open in the in-app document viewer (app/file/[id].tsx);

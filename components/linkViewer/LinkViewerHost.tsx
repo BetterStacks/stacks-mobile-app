@@ -61,7 +61,7 @@ export function LinkViewerHost({children}: {children: React.ReactNode}) {
 	const fade = useSharedValue(0);
 	const travelSv = useSharedValue(travel);
 	useEffect(() => {
-		travelSv.value = travel;
+		travelSv.set(travel);
 	}, [travel, travelSv]);
 
 	const finishClose = useCallback(() => setReq(null), []);
@@ -71,13 +71,13 @@ export function LinkViewerHost({children}: {children: React.ReactNode}) {
 			keyRef.current += 1;
 			setReq({...r, key: keyRef.current});
 			if (reduceMotion) {
-				offset.value = 0;
-				fade.value = 0;
-				fade.value = withTiming(1, {duration: 200, reduceMotion: ReduceMotion.Never});
+				offset.set(0);
+				fade.set(0);
+				fade.set(withTiming(1, {duration: 200, reduceMotion: ReduceMotion.Never}));
 			} else {
-				fade.value = 1;
-				offset.value = travelSv.value;
-				offset.value = withSpring(0, {...SPRING, reduceMotion: ReduceMotion.Never});
+				fade.set(1);
+				offset.set(travelSv.get());
+				offset.set(withSpring(0, {...SPRING, reduceMotion: ReduceMotion.Never}));
 			}
 		},
 		[fade, offset, reduceMotion, travelSv],
@@ -87,13 +87,13 @@ export function LinkViewerHost({children}: {children: React.ReactNode}) {
 
 	const close = useCallback(() => {
 		if (reduceMotion) {
-			fade.value = withTiming(0, {duration: 180, reduceMotion: ReduceMotion.Never}, done => {
+			fade.set(withTiming(0, {duration: 180, reduceMotion: ReduceMotion.Never}, done => {
 				if (done) runOnJS(finishClose)();
-			});
+			}));
 		} else {
-			offset.value = withTiming(travelSv.value, {duration: 260, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never}, done => {
+			offset.set(withTiming(travelSv.get(), {duration: 260, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never}, done => {
 				if (done) runOnJS(finishClose)();
-			});
+			}));
 		}
 	}, [fade, finishClose, offset, reduceMotion, travelSv]);
 
@@ -104,17 +104,17 @@ export function LinkViewerHost({children}: {children: React.ReactNode}) {
 	};
 
 	const bgStyle = useAnimatedStyle(() => {
-		const p = progress(offset.value, fade.value, travelSv.value);
+		const p = progress(offset.get(), fade.get(), travelSv.get());
 		if (reduceMotion) return {transform: [{scale: 1}], borderRadius: 0};
 		return {
 			transform: [{scale: interpolate(p, [0, 1], [1, BG_SCALE])}],
 			borderRadius: p * BG_RADIUS,
 		};
 	});
-	const dimStyle = useAnimatedStyle(() => ({opacity: progress(offset.value, fade.value, travelSv.value) * DIM}));
+	const dimStyle = useAnimatedStyle(() => ({opacity: progress(offset.get(), fade.get(), travelSv.get()) * DIM}));
 	const cardStyle = useAnimatedStyle(() => ({
-		opacity: fade.value,
-		transform: [{translateY: Math.max(0, offset.value)}],
+		opacity: fade.get(),
+		transform: [{translateY: Math.max(0, offset.get())}],
 	}));
 
 	const isOpen = !!req;
@@ -201,10 +201,10 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 	const release = useCallback(
 		(dy: number, vy: number) => {
 			'worklet';
-			if (dy > travel.value * CLOSE_AT || vy > CLOSE_VELOCITY) {
+			if (dy > travel.get() * CLOSE_AT || vy > CLOSE_VELOCITY) {
 				runOnJS(onClose)();
 			} else {
-				offset.value = withSpring(0, {...SPRING, velocity: vy, reduceMotion: ReduceMotion.Never});
+				offset.set(withSpring(0, {...SPRING, velocity: vy, reduceMotion: ReduceMotion.Never}));
 			}
 		},
 		[offset, onClose, travel],
@@ -216,7 +216,7 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 				.activeOffsetY(6)
 				.failOffsetY(-6)
 				.onUpdate(e => {
-					offset.value = Math.max(0, e.translationY);
+					offset.set(Math.max(0, e.translationY));
 				})
 				.onEnd(e => release(e.translationY, e.velocityY)),
 		[offset, release],
@@ -229,21 +229,21 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 				.manualActivation(true)
 				.onTouchesDown(e => {
 					const t = e.allTouches[0];
-					if (t) touchStart.value = {x: t.absoluteX, y: t.absoluteY};
+					if (t) touchStart.set({x: t.absoluteX, y: t.absoluteY});
 				})
 				.onTouchesMove((e, manager) => {
 					const t = e.allTouches[0];
-					if (!t || e.allTouches.length > 1 || !atTop.value) {
+					if (!t || e.allTouches.length > 1 || !atTop.get()) {
 						manager.fail();
 						return;
 					}
-					const dy = t.absoluteY - touchStart.value.y;
-					const dx = Math.abs(t.absoluteX - touchStart.value.x);
+					const dy = t.absoluteY - touchStart.get().y;
+					const dx = Math.abs(t.absoluteX - touchStart.get().x);
 					if (dy > 12 && dy > dx * 1.5) manager.activate();
 					else if (dy < -4 || dx > 12) manager.fail();
 				})
 				.onUpdate(e => {
-					offset.value = Math.max(0, e.translationY - 12);
+					offset.set(Math.max(0, e.translationY - 12));
 				})
 				.onEnd(e => release(e.translationY - 12, e.velocityY)),
 		[atTop, offset, release, touchStart],
@@ -265,12 +265,12 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 
 	const onProgress = useCallback(
 		(p: number) => {
-			loadProgress.value = withTiming(Math.max(0.05, p), {duration: 160});
-			barOpacity.value = p >= 1 ? withTiming(0, {duration: 300}) : 1;
+			loadProgress.set(withTiming(Math.max(0.05, p), {duration: 160}));
+			barOpacity.set(p >= 1 ? withTiming(0, {duration: 300}) : 1);
 		},
 		[barOpacity, loadProgress],
 	);
-	const barStyle = useAnimatedStyle(() => ({opacity: barOpacity.value, width: `${loadProgress.value * 100}%`}));
+	const barStyle = useAnimatedStyle(() => ({opacity: barOpacity.get(), width: `${loadProgress.get() * 100}%`}));
 
 	const onShouldStart = useCallback((r: {url: string; isTopFrame?: boolean}) => {
 		if (staysInViewer(r.url)) return true;
@@ -315,7 +315,11 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 		Linking.openURL(url).catch(() => Toast.error("Couldn't open the browser", 'bottom'));
 	}, [url]);
 
-	const menu = (fn: () => void) => () => {
+	const reload = useCallback(() => web.current?.reload(), []);
+	const copyLink = useCallback(() => {
+		Clipboard.setStringAsync(url).then(() => Toast.success('Link copied', 'bottom')).catch(() => {});
+	}, [url]);
+	const pick = (fn: () => void) => {
 		setMenuOpen(false);
 		fn();
 	};
@@ -368,7 +372,7 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 						onNavigationStateChange={onNav}
 						onLoadProgress={e => onProgress(e.nativeEvent.progress)}
 						onScroll={(e: {nativeEvent: {contentOffset: {y: number}}}) => {
-							atTop.value = e.nativeEvent.contentOffset.y <= 0.5;
+							atTop.set(e.nativeEvent.contentOffset.y <= 0.5);
 						}}
 						onMessage={e => speech.onMessage(e.nativeEvent.data)}
 						onShouldStartLoadWithRequest={onShouldStart}
@@ -408,13 +412,11 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 				<>
 					<Pressable accessibilityLabel="Close menu" style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} />
 					<View style={[styles.menu, {backgroundColor: c.surface, borderColor: c.line}]}>
-						<MenuRow label="Listen" onPress={menu(speech.play)} icon={<Headphones size={18} color={c.ink} strokeWidth={1.8} />} color={c.ink} />
-						<MenuRow label="Reload" onPress={menu(() => web.current?.reload())} icon={<RotateCw size={18} color={c.ink} strokeWidth={1.8} />} color={c.ink} />
+						<MenuRow label="Listen" onPress={() => pick(speech.play)} icon={<Headphones size={18} color={c.ink} strokeWidth={1.8} />} color={c.ink} />
+						<MenuRow label="Reload" onPress={() => pick(reload)} icon={<RotateCw size={18} color={c.ink} strokeWidth={1.8} />} color={c.ink} />
 						<MenuRow
 							label="Copy link"
-							onPress={menu(() => {
-								Clipboard.setStringAsync(url).then(() => Toast.success('Link copied', 'bottom')).catch(() => {});
-							})}
+							onPress={() => pick(copyLink)}
 							icon={<Copy size={18} color={c.ink} strokeWidth={1.8} />}
 							color={c.ink}
 						/>

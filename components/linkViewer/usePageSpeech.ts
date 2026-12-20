@@ -16,24 +16,28 @@ export function usePageSpeech(inject: (js: string) => void) {
 	const index = useRef(0);
 	const run = useRef(0); // bumps on stop, so callbacks from an older run do nothing
 
-	const speakFrom = useCallback((i: number, token: number) => {
-		if (token !== run.current) return;
-		const list = paragraphs.current;
-		while (i < list.length && !list[i].trim()) i++;
-		if (i >= list.length) {
-			setState('paused');
-			index.current = 0;
-			return;
-		}
-		index.current = i;
-		Speech.speak(list[i], {
-			language: 'en-US',
-			onStart: () => {
-				if (token === run.current) setState('speaking');
-			},
-			onDone: () => speakFrom(i + 1, token),
-			onError: () => speakFrom(i + 1, token),
-		});
+	// Speaks paragraph i, then the next ones; a plain function so it can call itself.
+	const speakFrom = useCallback((start: number, token: number) => {
+		const step = (i: number) => {
+			if (token !== run.current) return;
+			const list = paragraphs.current;
+			while (i < list.length && !list[i].trim()) i++;
+			if (i >= list.length) {
+				setState('paused');
+				index.current = 0;
+				return;
+			}
+			index.current = i;
+			Speech.speak(list[i], {
+				language: 'en-US',
+				onStart: () => {
+					if (token === run.current) setState('speaking');
+				},
+				onDone: () => step(i + 1),
+				onError: () => step(i + 1),
+			});
+		};
+		step(start);
 	}, []);
 
 	/** Starts reading the page (or resumes where it stopped). */
