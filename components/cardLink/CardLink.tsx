@@ -15,7 +15,7 @@ import {createSoundAsync, type LegacySound} from '@/lib/audio/legacySound';
 import BottomDrawer from "../BottomDrawer/BottomDrawer";
 import EditLinkView from "../BottomDrawer/EditLinkView";
 import {useRouter} from "expo-router";
-import {openSaveOrDocument} from "@/lib/navigation/openSave";
+import {openSaveOrLink} from "@/lib/navigation/openSave";
 import {openLink} from "@/lib/linkViewer";
 import {reviewTriggerService} from "@/lib/services/reviewTriggerService";
 
@@ -93,10 +93,11 @@ export const CardLink: React.FC<Props> = ({
   }, []);
   const targetUrl = link.target_url;
 
-  const handleOpenLink = useCallback(async () => {
+  const handleOpenLink = useCallback(async (e?: unknown) => {
     // Track search result interaction if this is a search result
+    // (not awaited: the press event has to be measured before it is released)
     if (isSearchResult) {
-      await reviewTriggerService.trackSearchResultInteraction();
+      void reviewTriggerService.trackSearchResultInteraction();
     }
 
     // Don't open voice notes with external links
@@ -106,7 +107,9 @@ export const CardLink: React.FC<Props> = ({
 
     // A tap opens the save's detail screen (app/save/[id].tsx); "Open original" there goes on to
     // the page, file or in-app browser. The book icon still opens the in-app browser directly.
-    if (openSaveOrDocument(router, link)) {
+    // A web save opens its page with this card docked at the bottom (X style); pages, notes,
+    // files and documents keep opening the detail screen or the document viewer.
+    if (openSaveOrLink(router, link, e)) {
       return;
     }
 
