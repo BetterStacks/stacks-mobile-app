@@ -1,6 +1,8 @@
 /**
- * The in-app link viewer: web pages open in a card that slides up over the app (the X app's
- * in-app browser), drawn by components/linkViewer/LinkViewerHost.tsx in app/_layout.tsx.
+ * The in-app link viewer, as in the X app: the web page fills the screen and the tapped save
+ * card flies down into a dock at the bottom, over the page; swipe the dock up for the save's
+ * detail, close and the card flies back. Drawn by components/linkViewer/LinkViewerHost.tsx in
+ * app/_layout.tsx.
  *
  * Anything can call openLink(); the host subscribes here. Calls made before the host mounts (a
  * reminder tapped on a cold start) wait in a queue. Non-web addresses (mailto:, tel:, app links)
@@ -8,13 +10,63 @@
  */
 import {Linking} from 'react-native';
 
+/** A rectangle in window coordinates (measureInWindow). */
+export type Rect = {x: number; y: number; width: number; height: number};
+
+/** What the dock shows for a save. */
+export type DockSave = {
+	id: string | number;
+	title?: string | null;
+	image_url?: string | null;
+	heart_count?: number | null;
+};
+
 export type LinkRequest = {
 	url: string;
 	/** Shown until the page reports its own title. */
 	title?: string | null;
 	/** The save this address belongs to, so the card shows it as already saved. */
 	saveId?: string | number | null;
+	/** The save's card for the dock (title, image, hearts). */
+	save?: DockSave | null;
+	/** Where the tapped card sits on screen; the dock flies from and back to it. */
+	from?: Rect | null;
 };
+
+/** Things that open somewhere else: files, media and documents (the file viewer, the system). */
+const FILE_EXT = /\.(pdf|docx?|pptx?|xlsx?|csv|rtf|zip|mp3|m4a|wav|aac|ogg|mp4|mov|m4v|webm|png|jpe?g|gif|webp|heic|svg)(\?|#|$)/i;
+
+/**
+ * A save whose tap opens its page in the viewer: a web address that isn't a Stacks page, note,
+ * voice note, upload or a file link. Everything else keeps opening the detail or file viewer.
+ */
+export function isWebSave(s: {
+	target_url?: string | null;
+	is_user_page?: boolean | null;
+	user_page?: unknown;
+	is_quick_note?: boolean | null;
+	is_voice_note?: boolean | null;
+	is_uploaded_file?: boolean | null;
+}): boolean {
+	const url = (s.target_url ?? '').trim();
+	if (linkKind(url) !== 'web') return false;
+	if (s.is_user_page || s.user_page || s.is_quick_note || s.is_voice_note || s.is_uploaded_file) return false;
+	if (/^https?:\/\/(app\.)?betterstacks\.com\/(pages|notes)\//i.test(url)) return false;
+	return !FILE_EXT.test(url.split('?')[0]);
+}
+
+/** The window rectangle of the view a press event came from, or null. */
+export function measureFrom(e: unknown): Promise<Rect | null> {
+	const target = (e as {currentTarget?: {measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void}} | null)?.currentTarget;
+	return new Promise(resolve => {
+		if (!target?.measureInWindow) return resolve(null);
+		try {
+			target.measureInWindow((x, y, width, height) => resolve(width > 0 && height > 0 ? {x, y, width, height} : null));
+		} catch {
+			resolve(null);
+		}
+	});
+}
 
 export type LinkKind = 'web' | 'external' | 'none';
 

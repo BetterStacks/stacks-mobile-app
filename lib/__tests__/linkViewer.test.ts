@@ -1,5 +1,5 @@
 import {Linking} from 'react-native';
-import {_resetLinkViewer, domainOf, linkKind, openLink, pickTitle, samePage, setLinkViewerListener, staysInViewer} from '../linkViewer';
+import {_resetLinkViewer, domainOf, isWebSave, measureFrom, linkKind, openLink, pickTitle, samePage, setLinkViewerListener, staysInViewer} from '../linkViewer';
 
 describe('linkKind', () => {
 	it('sends http(s) to the card', () => {
@@ -78,5 +78,32 @@ describe('openLink', () => {
 		expect(openLink({url: ''})).toBe(false);
 		expect(got).toEqual([]);
 		spy.mockRestore();
+	});
+});
+
+describe('isWebSave', () => {
+	it('opens web links in the viewer', () => {
+		expect(isWebSave({target_url: 'https://www.pinterest.com/pin/1/'})).toBe(true);
+		expect(isWebSave({target_url: 'https://x.com/a/status/1?s=20'})).toBe(true);
+	});
+	it('keeps pages, notes, voice notes, uploads and files on their own screens', () => {
+		expect(isWebSave({target_url: 'https://app.betterstacks.com/pages/18449', is_user_page: true})).toBe(false);
+		expect(isWebSave({target_url: 'https://app.betterstacks.com/pages/18449'})).toBe(false);
+		expect(isWebSave({target_url: 'https://a.com/x', user_page: {id: 1}})).toBe(false);
+		expect(isWebSave({target_url: 'https://a.com/x', is_quick_note: true})).toBe(false);
+		expect(isWebSave({target_url: 'https://a.com/x', is_voice_note: true})).toBe(false);
+		expect(isWebSave({target_url: 'https://s3.aws.com/f', is_uploaded_file: true})).toBe(false);
+		expect(isWebSave({target_url: 'https://a.com/paper.PDF?dl=1'})).toBe(false);
+		expect(isWebSave({target_url: 'mailto:a@b.c'})).toBe(false);
+		expect(isWebSave({target_url: null})).toBe(false);
+	});
+});
+
+describe('measureFrom', () => {
+	it('reads the pressed view, or gives null', async () => {
+		const e = {currentTarget: {measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(1, 2, 30, 40)}};
+		await expect(measureFrom(e)).resolves.toEqual({x: 1, y: 2, width: 30, height: 40});
+		await expect(measureFrom(undefined)).resolves.toBeNull();
+		await expect(measureFrom({currentTarget: {measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(0, 0, 0, 0)}})).resolves.toBeNull();
 	});
 });
