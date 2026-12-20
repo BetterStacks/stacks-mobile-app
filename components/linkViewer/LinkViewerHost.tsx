@@ -293,7 +293,9 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 			return true;
 		}
 		// mailto:, tel:, app links the reader tapped: hand them to the system (never for a frame inside the page).
-		if (r.isTopFrame !== false) Linking.openURL(r.url).catch(() => {});
+		// iOS tells us whether the reader tapped; a page can't bounce people into another app on its own there.
+		const tapped = Platform.OS === 'ios' ? r.navigationType === 'click' : true;
+		if (r.isTopFrame !== false && tapped) Linking.openURL(r.url).catch(() => {});
 		return false;
 	}, [speech]);
 
