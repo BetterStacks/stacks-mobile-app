@@ -268,7 +268,7 @@ export default function SaveDetailScreen({embedded}: {embedded?: EmbeddedDetail}
 	const isOfficeDoc = !!save && isOfficeUpload(save);
 	const openDocument = () => router.push(fileRoute(id, save?.uploaded_file?.filename || title) as any);
 
-	const openLabel = kind === 'page' || kind === 'quick_note' ? 'Edit' : 'Open original';
+	const openLabel = kind === 'page' || kind === 'quick_note' ? 'Edit' : embedded ? 'Show page' : 'Open original';
 	const canOpen = !!save && (kind === 'page' ? !!save.user_page?.id : kind === 'quick_note' ? !!save.quick_note?.id : !!originalUrl(save));
 	const showImage = !!save?.image_url && (kind === 'file' ? save.uploaded_file?.category === 'image' : !body && !short);
 
