@@ -67,7 +67,7 @@ describe('openLink', () => {
 	});
 
 	it('opens other schemes with the system and ignores junk', () => {
-		const spy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+		const spy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
 		const got: string[] = [];
 		setLinkViewerListener(r => got.push(r.url));
 		expect(openLink({url: 'mailto:a@b.com'})).toBe(true);
