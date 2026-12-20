@@ -57,9 +57,15 @@ type Extras = {id: string; heart_count?: number | null; source_saved_at?: string
  * and Open original at the bottom. Opened with lib/navigation/openSave.ts; id is the save's
  * repository link id (LinkType.id).
  */
-export default function SaveDetailScreen() {
+/**
+ * Inside the link viewer's expanded dock (components/linkViewer) the same screen is drawn over the
+ * open page: Back closes the viewer and Open original collapses the dock to show the page.
+ */
+export type EmbeddedDetail = {id: string; onBack: () => void; onShowPage: () => void};
+
+export default function SaveDetailScreen({embedded}: {embedded?: EmbeddedDetail} = {}) {
 	const {id: rawId} = useLocalSearchParams<{id: string}>();
-	const id = String(rawId ?? '');
+	const id = String(embedded?.id ?? rawId ?? '');
 	const router = useRouter();
 	const {c, isDark, radius, type} = useStacksTheme();
 	// The reader's Markdown (page text, document text): reading size, the theme's colours, links in the in-app browser.
@@ -143,7 +149,7 @@ export default function SaveDetailScreen() {
 	const meId = me.data?.user?.id;
 	const isOwner = meId && save?.user?.id ? String(save.user.id) === String(meId) : canEdit;
 
-	const goBack = () => (router.canGoBack() ? router.back() : router.replace('/dashboard' as any));
+	const goBack = () => (embedded ? embedded.onBack() : router.canGoBack() ? router.back() : router.replace('/dashboard' as any));
 
 	const afterSheet = (fn: () => void) => {
 		setMoreOpen(false);
@@ -234,7 +240,11 @@ export default function SaveDetailScreen() {
 			router.push({pathname: '/web-view', params: {url: encodeURIComponent(url), title: encodeURIComponent(title)}} as any);
 			return;
 		}
-		openLink({url, title, saveId: id});
+		if (embedded) {
+			embedded.onShowPage();
+			return;
+		}
+		openLink({url, title, saveId: id, save: {id, title, image_url: save.image_url, heart_count: save.heart_count}});
 	};
 
 	// The detail failed (offline, older backend): the row that was tapped still knows the address.
@@ -263,7 +273,7 @@ export default function SaveDetailScreen() {
 	const showImage = !!save?.image_url && (kind === 'file' ? save.uploaded_file?.category === 'image' : !body && !short);
 
 	return (
-		<SafeAreaView style={[styles.screen, {backgroundColor: c.paper}]} edges={['top']}>
+		<SafeAreaView style={[styles.screen, {backgroundColor: c.paper}]} edges={embedded ? [] : ['top']}>
 			<StatusBar style={isDark ? 'light' : 'dark'} />
 
 			<View style={styles.topBar}>
