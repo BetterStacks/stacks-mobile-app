@@ -169,6 +169,10 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 	const [saved, setSaved] = useState<{id: string; url: string} | null>(
 		req.saveId !== null && req.saveId !== undefined && String(req.saveId) !== '' ? {id: String(req.saveId), url: req.url} : null,
 	);
+	const savedRef = useRef(saved);
+	useEffect(() => {
+		savedRef.current = saved;
+	}, [saved]);
 	const [saving, setSaving] = useState(false);
 	const [menuOpen, setMenuOpen] = useState(false);
 	const loadProgress = useSharedValue(0.05);
@@ -181,7 +185,11 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 
 	const title = pickTitle(pageTitle, req.title, url);
 	const domain = domainOf(url);
-	const isSaved = !!saved && samePage(saved.url, url);
+	// Pages rewrite their own address (redirects, history.pushState: a Pinterest pin becomes /ideas/),
+	// so the card counts as "on the saved page" until the reader follows a link somewhere else.
+	const [moved, setMoved] = useState(false);
+	const loadedOnce = useRef(false);
+	const isSaved = !!saved && !moved;
 
 	// Android back: back inside the page first, then close the card.
 	useEffect(() => {
@@ -253,14 +261,16 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 	const onNav = useCallback(
 		(nav: WebViewNavigation) => {
 			setCanGoBack(nav.canGoBack);
+			if (!nav.loading) loadedOnce.current = true;
 			if (nav.url && staysInViewer(nav.url) && !nav.url.startsWith('about:')) {
-				if (!samePage(urlRef.current, nav.url)) speech.reset();
 				urlRef.current = nav.url;
 				setUrl(nav.url);
+				// Back on the saved address (the back gesture, Android back).
+				if (savedRef.current && samePage(savedRef.current.url, nav.url)) setMoved(false);
 			}
 			setPageTitle(nav.title ?? '');
 		},
-		[speech],
+		[],
 	);
 
 	const onProgress = useCallback(
@@ -272,12 +282,20 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 	);
 	const barStyle = useAnimatedStyle(() => ({opacity: barOpacity.get(), width: `${loadProgress.get() * 100}%`}));
 
-	const onShouldStart = useCallback((r: {url: string; isTopFrame?: boolean}) => {
-		if (staysInViewer(r.url)) return true;
+	const onShouldStart = useCallback((r: {url: string; isTopFrame?: boolean; navigationType?: string}) => {
+		if (staysInViewer(r.url)) {
+			// The reader went to another page: a link tap or form (iOS says so; Android only asks for top-level loads).
+			const userNav = Platform.OS === 'ios' ? r.navigationType === 'click' || r.navigationType === 'formsubmit' : true;
+			if (r.isTopFrame !== false && loadedOnce.current && userNav && !samePage(r.url, urlRef.current)) {
+				setMoved(true);
+				speech.reset();
+			}
+			return true;
+		}
 		// mailto:, tel:, app links the reader tapped: hand them to the system (never for a frame inside the page).
 		if (r.isTopFrame !== false) Linking.openURL(r.url).catch(() => {});
 		return false;
-	}, []);
+	}, [speech]);
 
 	// ---- actions --------------------------------------------------------------------------------
 	const save = useCallback(async () => {
@@ -293,6 +311,7 @@ function LinkCard({req, offset, travel, onClose, bottomInset}: CardProps) {
 			const id = res.data?.add_link?.id;
 			if (!id) throw new Error('no id');
 			setSaved({id: String(id), url: target});
+			setMoved(false);
 			Toast.success('Saved to Stacks', 'bottom');
 			setTimeout(() => {
 				client
