@@ -23,6 +23,7 @@ export function linkKind(url: string | null | undefined): LinkKind {
 	const u = (url ?? '').trim();
 	if (!u) return 'none';
 	if (/^https?:\/\/[^\s/]+/i.test(u)) return 'web';
+	if (/^https?:/i.test(u)) return 'none';
 	if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return 'external';
 	return 'none';
 }
