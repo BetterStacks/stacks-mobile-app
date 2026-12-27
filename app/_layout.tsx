@@ -151,6 +151,8 @@ function AppContent({
 							}}
 						/>
 						<Stack.Screen name="dashboard" options={{ headerShown: false }} />
+						<Stack.Screen name="search" options={{ headerShown: false }} />
+						<Stack.Screen name="collections" options={{ headerShown: false }} />
 						<Stack.Screen name="web-view" options={{ headerShown: false }} />
 						<Stack.Screen name="save/[id]" options={{ headerShown: false }} />
 						{/* no swipe-back: Back / Done save pending edits before the page closes */}

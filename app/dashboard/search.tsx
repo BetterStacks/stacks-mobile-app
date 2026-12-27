@@ -4,7 +4,7 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
 import {useIsFocused, useRouter} from 'expo-router';
 import {useQuery} from '@apollo/client';
-import {MessageSquare, Search as SearchIcon, X} from 'lucide-react-native';
+import {ChevronLeft, MessageSquare, Search as SearchIcon, X} from 'lucide-react-native';
 import {useStacksTheme} from '@/constants/stacksTheme';
 import {SEARCH_COUNTS} from '@/lib/library/documents';
 import {COUNT_CAP, countLabel, readSearchCounts, SEARCH_SCOPES, searchRequest, searchTerm, type RawSave, type SearchScopeKey} from '@/lib/library/model';
@@ -145,7 +145,14 @@ export default function SearchScreen() {
 		<SafeAreaView style={[styles.screen, {backgroundColor: c.paper}]} edges={['top']}>
 			{isFocused && <StatusBar style={isDark ? 'light' : 'dark'} />}
 			<View style={{paddingHorizontal: space.xl, paddingTop: space.md, gap: 14}}>
-				<Text accessibilityRole="header" style={[type.screenTitle, {color: c.ink}]}>Search</Text>
+				<View style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
+					{router.canGoBack() && (
+						<Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={{marginLeft: -6}}>
+							<ChevronLeft size={28} color={c.ink} strokeWidth={1.8} />
+						</Pressable>
+					)}
+					<Text accessibilityRole="header" style={[type.screenTitle, {color: c.ink}]}>Search</Text>
+				</View>
 
 				<View style={[styles.box, {height: sizes.searchBox, borderRadius: sizes.searchBox / 2, backgroundColor: c.surface, borderColor: c.brand}]}>
 					<SearchIcon size={18} color={c.brandFg} strokeWidth={1.8} />
