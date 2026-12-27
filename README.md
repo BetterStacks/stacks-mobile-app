@@ -76,7 +76,7 @@ eas update --channel production --message "Describe the fix"
 
 An update can change JavaScript, TypeScript, styles and bundled assets. Anything native needs a new store build: new or upgraded native packages, permissions, native config in `app.json`, the iOS Share Extension, icons and splash screens, and Expo SDK or React Native upgrades.
 
-**Runtime version.** `runtimeVersion` in `app.json` is a fixed string pinned to the app version (currently `"4.0.0"`). An update only reaches builds with the same runtime version. When a release changes anything native, bump the app version and the runtime version together, then ship a store build. The value is also written into the native projects, so update all of these:
+**Runtime version.** `runtimeVersion` in `app.json` is a fixed string pinned to the app version (currently `"4.0.1"`). An update only reaches builds with the same runtime version. When a release changes anything native, bump the app version and the runtime version together, then ship a store build. The value is also written into the native projects, so update all of these:
 
 - `app.json`: `expo.version` and `expo.runtimeVersion`
 - `ios/Stacks/Supporting/Expo.plist`: `EXUpdatesRuntimeVersion`
