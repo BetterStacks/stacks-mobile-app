@@ -28,7 +28,7 @@ export function LibraryShortcuts({stacks}: {stacks: SmartCollection[] | undefine
 	};
 
 	const items: {label: string; Icon: typeof Folder; onPress: () => void; count?: number}[] = [
-		{label: 'Collections', Icon: Folder, onPress: () => router.push('/dashboard/collections' as any)},
+		{label: 'Collections', Icon: Folder, onPress: () => router.push('/collections' as any)},
 		{label: 'Quick notes', Icon: NotebookPen, onPress: () => router.push('/quick-notes' as any)},
 		{label: 'Quick links', Icon: Pin, count: quickLinks, onPress: () => router.push('/quick-links' as any)},
 		{

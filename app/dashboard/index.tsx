@@ -68,7 +68,7 @@ export default function HomeScreen() {
 					<Pressable
 						accessibilityRole="button"
 						accessibilityLabel="Search your saves"
-						onPress={() => router.push('/dashboard/search' as any)}
+						onPress={() => router.push('/search' as any)}
 						hitSlop={8}
 						style={[styles.iconButton, {borderColor: c.line, backgroundColor: c.surface}]}
 					>

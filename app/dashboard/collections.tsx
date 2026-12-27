@@ -226,7 +226,7 @@ export default function CollectionsScreen() {
   const handleCollectionPress = useCallback(
     (collection: Collection) => {
       router.push({
-        pathname: "/dashboard/collection",
+        pathname: "/collection/[id]",
         params: {
           id: collection.id,
           collectionId: collection.id,
@@ -268,6 +268,7 @@ export default function CollectionsScreen() {
       width: "100%",
     },
     headerInfo: {
+      flex: 1,
       gap: scaleHeight(4),
     },
     text: {
@@ -446,6 +447,11 @@ export default function CollectionsScreen() {
     <SafeAreaView style={isDark ? localStyles.container__dark : localStyles.container}>
       <Animated.View style={[animViewStyle]}>
         <View style={localStyles.header}>
+          {router.canGoBack() && (
+            <TouchableOpacity onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={{marginRight: scaleWidth(6)}}>
+              <AntDesign name="left" size={22} color={isDark ? "#fff" : "#000"} />
+            </TouchableOpacity>
+          )}
           <View style={localStyles.headerInfo}>
             <Text style={isDark ? localStyles.title__dark : localStyles.title}>Collections</Text>
             <Text style={isDark ? localStyles.text__dark : localStyles.text}>Browse your collections</Text>
