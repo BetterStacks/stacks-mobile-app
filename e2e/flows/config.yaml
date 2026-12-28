@@ -4,17 +4,17 @@ flows:
   - "*.yaml"
 executionOrder:
   continueOnFailure: true
-  flowsOrder:
-    - 01-home
-    - 02-recall
-    - 03-ask
-    - 04-library
-    - 05-workspace-switcher
-    - 06-collections
-    - 07-quick-notes-and-links
-    - 08-search
-    - 09-open-link-save
-    - 10-open-pin-page-note
-    - 11-add-sheet
-    - 12-you
-    - 13-every-route
+  flowsOrder:   # the flows' name: values
+    - "Home"
+    - "Recall"
+    - "Ask"
+    - "Library"
+    - "Workspace switcher"
+    - "Collections"
+    - "Quick notes and Quick links"
+    - "Search"
+    - "Open a link save"
+    - "Open a pin, a page and a note"
+    - "Add sheet"
+    - "You"
+    - "Every route by deep link"

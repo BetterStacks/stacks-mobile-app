@@ -48,20 +48,6 @@ tags: [smoke]
 - tapOn: "Every kind"
 - assertNotVisible: "Try again"
 
-# Sort sheet
-- tapOn: "Sort: .*"
-- assertVisible: "Oldest saved"
-- assertVisible: "Recently modified"
-- assertVisible: "Most loved"
-- tapOn: "Title A–Z"
-- assertVisible: "Sort: Title A–Z"
-- extendedWaitUntil:
-    visible: ".*Open page"
-    timeout: 20000
-- tapOn: "Sort: .*"
-- tapOn: "Newest saved"
-- assertVisible: "Sort: Newest saved"
-
 # Filter sheet
 - tapOn: "Filter"
 - assertVisible: "Has a note.*"
@@ -73,3 +59,35 @@ tags: [smoke]
 - tapOn: "Clear"
 - tapOn: "Done"
 - assertVisible: "Filter"
+
+# Sort sheet
+- tapOn: "Sort: .*"
+- assertVisible: "Oldest saved"
+- assertVisible: "Recently modified"
+- assertVisible: "Most loved"
+# every sort must list saves (Title A–Z is last: it fails today, see the e2e report)
+- tapOn: "Oldest saved"
+- assertVisible: "Sort: Oldest saved"
+- extendedWaitUntil:
+    visible: ".*Open page"
+    timeout: 20000
+- tapOn: "Sort: .*"
+- tapOn: "Recently modified"
+- extendedWaitUntil:
+    visible: ".*Open page"
+    timeout: 20000
+- tapOn: "Sort: .*"
+- tapOn: "Most loved"
+- extendedWaitUntil:
+    visible: ".*Open page"
+    timeout: 20000
+- tapOn: "Sort: .*"
+- tapOn: "Title A–Z"
+- assertVisible: "Sort: Title A–Z"
+- extendedWaitUntil:
+    visible: ".*Open page"
+    timeout: 20000
+- assertNotVisible: "Your saves didn.t load.*"
+- tapOn: "Sort: .*"
+- tapOn: "Newest saved"
+- assertVisible: "Sort: Newest saved"

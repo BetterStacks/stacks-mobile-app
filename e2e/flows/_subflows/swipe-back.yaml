@@ -1,6 +1,6 @@
-# Goes back one screen where the back button sits in the native header. On iOS 26+ a custom
-# header button carries no label or testID that Maestro can see (collection/[id],
-# quick-notes, quick-note-editor), so this uses the iOS edge swipe; Android uses Back.
+# Goes back one screen where the back button is icon-only and not exposed to accessibility, so
+# Maestro can't find it, not even by a testID (collection/[id], quick-notes, quick-note-editor).
+# iOS uses the edge swipe; Android uses Back.
 appId: com.betterstacks
 ---
 - runFlow:

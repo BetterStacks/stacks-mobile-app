@@ -74,8 +74,9 @@ How to write steps:
   `accessibilityLabel` both match; selectors are regular expressions (escape `? ( ) .`).
 - Assert visible text, not only "it didn't crash".
 - Do not save, heart, edit, delete or send anything. Open, look, dismiss.
-- Back: a screen's own `Back` button or `id: BackButton` (native header). On iOS 26+ a custom
-  `headerLeft` button has no label or testID Maestro can see, so use
+- Back: a screen's own `Back` button or `id: BackButton` (native header). Some back buttons
+  (collection/[id], quick-notes, quick-note-editor) are icon-only and not exposed to
+  accessibility, so Maestro can't find them, not even by a testID. There, use
   `runFlow: _subflows/swipe-back.yaml`.
 - Sheets made with `BottomSheet` close by tapping above them (`tapOn: point: "50%,12%"`); the
   full-screen `Close` element is the backdrop.

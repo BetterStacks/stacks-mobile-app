@@ -1,4 +1,5 @@
-# Home tab: greeting, search and avatar buttons, Ask box, Came in lately, See all, the add button.
+# Home tab: greeting, search and avatar buttons, Ask box, Came in lately, See all (All links),
+# the add button, and the avatar opening You.
 appId: com.betterstacks
 name: Home
 tags: [smoke]
@@ -21,11 +22,9 @@ tags: [smoke]
     id: "BackButton"
 - assertVisible: "Came in lately"
 
-# The Ask box opens the Ask tab
+# The Ask box is a text field on Home (submitting it would start a chat, so it is not sent)
 - tapOn: "Ask about anything you saved"
-- assertVisible: "Recent chats"
-- assertVisible: "New chat"
-- tapOn: "Home, tab.*"
+- assertVisible: "Came in lately"
 
 # The avatar opens You
 - tapOn: "You"

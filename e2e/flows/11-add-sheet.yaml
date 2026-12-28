@@ -36,7 +36,9 @@ tags: [smoke]
 - assertNotVisible: "Save to Stacks"
 - assertVisible: "Came in lately"
 
-# New collection opens the create screen once the sheet has closed; leave without creating
+# New collection opens the create screen once the sheet has closed; leave without creating.
+# Fails today: the sheet opens with the keyboard up and sits entirely behind it, so the tap on
+# Collection lands on the keyboard (see the e2e report).
 - tapOn: "Add a link, note, page or file"
 - extendedWaitUntil:
     visible: "Save to Stacks"
