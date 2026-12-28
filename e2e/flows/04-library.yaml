@@ -65,7 +65,7 @@ tags: [smoke]
 - assertVisible: "Oldest saved"
 - assertVisible: "Recently modified"
 - assertVisible: "Most loved"
-# every sort must list saves (Title A–Z is last: it fails today, see the e2e report)
+# every sort must list saves (Title A–Z was broken until backend #356)
 - tapOn: "Oldest saved"
 - assertVisible: "Sort: Oldest saved"
 - extendedWaitUntil:

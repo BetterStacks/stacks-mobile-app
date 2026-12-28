@@ -1,3 +1,5 @@
+// Looks unused (no default export, route /app), but deleting it broke the Library filter sheet
+// (e2e flow 04: Done no longer closed it). Keep it until that is understood.
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { useFonts } from 'expo-font';

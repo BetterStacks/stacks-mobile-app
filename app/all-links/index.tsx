@@ -2,7 +2,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {Image, Text, useColorScheme, View,} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import Animated, {interpolate, useAnimatedStyle, useSharedValue, withTiming,} from "react-native-reanimated";
-import {styles} from "@/app/all-links/AllLinksStyles";
+import {styles} from "@/components/all-links/AllLinksStyles";
 import {useLazyQuery, useMutation, useQuery, useReactiveVar,} from "@apollo/client";
 import {isNeedRefreshVar, sharedLinkTextVar, userInfoVar, userTokenVar,} from "@/lib/apollo/store";
 import {usePagination} from "@/hooks/usePagination";
