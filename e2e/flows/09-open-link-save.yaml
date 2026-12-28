@@ -1,0 +1,58 @@
+# Open a saved link: search result > link viewer > Open in Stacks (save detail) > reminder sheet
+# (closed with Clear, nothing set) > More menu (dismissed) > Back > close the viewer.
+appId: com.betterstacks
+name: Open a link save
+tags: [smoke]
+env:
+  QUERY: ${QUERY || 'Kyoto'}
+  HIT: ${HIT || 'Google Maps'}
+---
+- runFlow: _subflows/launch.yaml
+- tapOn: "Search your saves"
+- inputText: ${QUERY}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "${HIT}, .*Open page"
+    timeout: 20000
+- tapOn: "${HIT}, .*Open page"
+- runFlow: _subflows/dismiss-overlays.yaml
+# the link viewer
+- extendedWaitUntil:
+    visible: "Open in Stacks"
+    timeout: 20000
+- assertVisible: "Open in Safari"
+- assertVisible: "Share"
+- tapOn: "Open in Stacks"
+# save detail
+- extendedWaitUntil:
+    visible: "Show page"
+    timeout: 20000
+- assertVisible: "${HIT}"
+- assertVisible: "Ask about this"
+- assertVisible: "Heart this save, \\d+ hearts?"
+
+# reminder sheet: open and close without setting one
+- tapOn: "Set a reminder"
+- assertVisible: "Set your time.*"
+- assertVisible: "Set your date.*"
+- assertVisible: "Apply"
+- tapOn: "Clear"
+- assertNotVisible: "Apply"
+
+# More menu: open and dismiss by tapping above it
+- tapOn: "More"
+- assertVisible: "Add to collection"
+- assertVisible: "Copy link"
+- tapOn:
+    point: "50%,12%"
+- waitForAnimationToEnd
+- assertNotVisible: "Copy link"
+
+# Show page goes back to the viewer; Close leaves it
+- tapOn: "Show page"
+- extendedWaitUntil:
+    visible: "Open in Stacks"
+    timeout: 15000
+- tapOn: "Close"
+- waitForAnimationToEnd
+- assertVisible: "Clear search"

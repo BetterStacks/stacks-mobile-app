@@ -1,0 +1,31 @@
+# Home tab: greeting, search and avatar buttons, Ask box, Came in lately, See all (All links),
+# the add button, and the avatar opening You.
+appId: com.betterstacks
+name: Home
+tags: [smoke]
+---
+- runFlow: _subflows/launch.yaml
+- tapOn: "Home, tab.*"
+- assertVisible: "Good (morning|afternoon|evening).*"
+- assertVisible: "Search your saves"
+- assertVisible: "Ask about anything you saved"
+- assertVisible: "Came in lately"
+- assertVisible: "Add a link, note, page or file"
+
+# See all -> All links list
+- tapOn: "See all"
+- waitForAnimationToEnd
+- assertNotVisible: "Came in lately"
+- assertVisible:
+    id: "BackButton"
+- tapOn:
+    id: "BackButton"
+- assertVisible: "Came in lately"
+
+# The Ask box is a text field on Home (submitting it would start a chat, so it is not sent)
+- tapOn: "Ask about anything you saved"
+- assertVisible: "Came in lately"
+
+# The avatar opens You
+- tapOn: "You"
+- assertVisible: "Your plan"

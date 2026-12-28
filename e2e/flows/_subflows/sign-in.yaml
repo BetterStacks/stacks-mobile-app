@@ -1,0 +1,16 @@
+# Signs in from the onboarding screen with STACKS_E2E_EMAIL / STACKS_E2E_PASSWORD.
+# Use only the demo account (demo@betterstacks.com). The values come from e2e/.env.local
+# (gitignored) through npm run e2e; never write them into a flow.
+appId: com.betterstacks
+---
+- tapOn: "Login"
+- tapOn: "Email"
+- inputText: ${STACKS_E2E_EMAIL}
+- tapOn: "Password"
+- inputText: ${STACKS_E2E_PASSWORD}
+- tapOn:
+    text: "Login"
+    index: 1
+- extendedWaitUntil:
+    visible: "Good (morning|afternoon|evening).*"
+    timeout: 60000

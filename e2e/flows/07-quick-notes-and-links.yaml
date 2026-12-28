@@ -1,0 +1,22 @@
+# Library > Quick notes (list, new-note editor opened and left without saving) and Quick links.
+appId: com.betterstacks
+name: Quick notes and Quick links
+tags: [smoke]
+---
+- runFlow: _subflows/launch.yaml
+- tapOn: "Library, tab.*"
+
+- tapOn: "Quick notes"
+- assertVisible: "Quick Notes"
+- assertNotVisible: "Try again"
+- runFlow: _subflows/swipe-back.yaml
+- assertVisible: "Sort: .*"
+
+- tapOn: "Quick links.*"
+- assertVisible: "Quick Links"
+- extendedWaitUntil:
+    visible: "No quick links yet|.*Open page"
+    timeout: 15000
+- tapOn:
+    id: "BackButton"
+- assertVisible: "Sort: .*"

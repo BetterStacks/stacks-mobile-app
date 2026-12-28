@@ -1,0 +1,18 @@
+# Recall tab: either today's cards or the empty state, never an error.
+# Note: opening Recall starts a recall session on the server (it records what was shown);
+# that is the app's normal behaviour, nothing is hearted, kept or let go here.
+appId: com.betterstacks
+name: Recall
+tags: [smoke]
+---
+- runFlow: _subflows/launch.yaml
+- tapOn: "Recall, tab.*"
+- extendedWaitUntil:
+    visible: "Recall"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Nothing to bring back yet|.*(Keep|Let go|Heart).*"
+    timeout: 30000
+- assertNotVisible: "Try again"
+- tapOn: "Home, tab.*"
+- assertVisible: "Came in lately"

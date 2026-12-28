@@ -1,0 +1,52 @@
+# The add sheet from Home's + button: link and note modes, the New collection screen, and
+# the reminder sheet is covered in 09. Nothing is saved: the sheet is dismissed each time.
+# (Photo, File and Voice open system pickers / the microphone and are not driven here.)
+appId: com.betterstacks
+name: Add sheet
+tags: [smoke]
+---
+- runFlow: _subflows/launch.yaml
+- tapOn: "Home, tab.*"
+- tapOn: "Add a link, note, page or file"
+- extendedWaitUntil:
+    visible: "Save to Stacks"
+    timeout: 10000
+- assertVisible: "Paste a link or write a note.*"
+- assertVisible: "Photo"
+- assertVisible: "File"
+- assertVisible: "Voice"
+- assertVisible: "New page"
+- assertVisible: "Collection"
+
+# link mode
+- tapOn: "Paste a link or write a note.*"
+- eraseText: 200
+- inputText: "https://example.com/e2e-check"
+- assertVisible: "Save link"
+# note mode
+- eraseText: 200
+- inputText: "e2e check, not saved"
+- assertVisible: "Save note"
+- eraseText: 200
+
+# dismiss: tap the dimmed area above the sheet
+- tapOn:
+    point: "50%,8%"
+- waitForAnimationToEnd
+- assertNotVisible: "Save to Stacks"
+- assertVisible: "Came in lately"
+
+# New collection opens the create screen once the sheet has closed; leave without creating.
+# Fails today: the sheet opens with the keyboard up and sits entirely behind it, so the tap on
+# Collection lands on the keyboard (see the e2e report).
+- tapOn: "Add a link, note, page or file"
+- extendedWaitUntil:
+    visible: "Save to Stacks"
+    timeout: 10000
+- tapOn: "Collection"
+- extendedWaitUntil:
+    visible: ".*(Create|New) [Cc]ollection.*|Collection name.*|.*[Nn]ame.*"
+    timeout: 10000
+- assertNotVisible: "Save to Stacks"
+- runFlow: _subflows/swipe-back.yaml
+- assertVisible: "Came in lately"

@@ -1,0 +1,34 @@
+# Ask tab: suggestions, Recent chats sheet, an old chat with its sources, New chat, Classic Ask.
+# Nothing is sent (sending would create a chat in the account).
+appId: com.betterstacks
+name: Ask
+tags: [smoke]
+---
+- runFlow: _subflows/launch.yaml
+- tapOn: "Ask, tab.*"
+- assertVisible: "Ask"
+- assertVisible: "Ask a question and Stacks answers from what you saved.*"
+- assertVisible: "What did I save this week\\?"
+- assertVisible: "Send"
+
+# Recent chats: open, open the first chat, check it shows its sources
+- tapOn: "Recent chats"
+- assertVisible: "Classic Ask, for file attachments"
+- tapOn:
+    text: ".*, (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d+"
+    index: 0
+- extendedWaitUntil:
+    visible: "Ask a follow-up.*"
+    timeout: 20000
+- assertVisible: "FROM YOUR SAVES"
+
+# New chat goes back to the empty Ask
+- tapOn: "New chat"
+- assertVisible: "What did I save this week\\?"
+
+# Classic Ask (stack screen) and back
+- tapOn: ".*Use Classic Ask"
+- assertVisible: "Classic Ask"
+- tapOn:
+    id: "BackButton"
+- assertVisible: "Recent chats"

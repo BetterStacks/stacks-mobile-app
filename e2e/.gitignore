@@ -1,0 +1,3 @@
+# local settings and logins for the e2e run, and its output
+.env.local
+results/

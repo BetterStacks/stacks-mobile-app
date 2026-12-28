@@ -1,0 +1,20 @@
+# Maestro workspace config: runs every flow in this folder in this order (subflows are not run
+# on their own). Each flow starts from a fresh launch, so one failure doesn't break the next.
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:   # the flows' name: values
+    - "Home"
+    - "Recall"
+    - "Ask"
+    - "Library"
+    - "Workspace switcher"
+    - "Collections"
+    - "Quick notes and Quick links"
+    - "Search"
+    - "Open a link save"
+    - "Open a pin, a page and a note"
+    - "Add sheet"
+    - "You"
+    - "Every route by deep link"

@@ -1,0 +1,16 @@
+# Closes things that can appear over any screen in a dev build or after opening saves:
+# the LogBox warning toast (dev only) and the App Store rating prompt.
+appId: com.betterstacks
+---
+- runFlow:
+    when:
+      visible: ".*Open debugger to view warnings.*"
+    commands:
+      # the toast's close (x) sits at its right end, just above the tab bar
+      - tapOn:
+          point: "92%,93%"
+- runFlow:
+    when:
+      visible: "Enjoying Stacks\\?"
+    commands:
+      - tapOn: "Not Now"

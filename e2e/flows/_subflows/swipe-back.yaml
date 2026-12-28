@@ -1,0 +1,18 @@
+# Goes back one screen where the back button is icon-only and not exposed to accessibility, so
+# Maestro can't find it, not even by a testID (collection/[id], quick-notes, quick-note-editor).
+# iOS uses the edge swipe; Android uses Back.
+appId: com.betterstacks
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 90%, 50%
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- waitForAnimationToEnd
