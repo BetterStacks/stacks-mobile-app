@@ -5,7 +5,7 @@ import { useLazyQuery, useQuery, useReactiveVar } from "@apollo/client";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { styles } from "@/app/smart-collections/SmartCollectionsStyles";
+import { styles } from "@/components/smart-collections/SmartCollectionsStyles";
 import { QUERY_STACK_DETAILS, QUERY_USER } from "@/lib/api/graphql/queries";
 import { SELECTED_WORKSPACE_ID_KEY, SELECTED_WORKSPACE_KEY } from "@/lib/constants";
 import { CardLinksList } from "@/components/cardLinkList/CardLinksList";

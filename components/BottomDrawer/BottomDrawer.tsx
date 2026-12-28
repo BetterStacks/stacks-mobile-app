@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
-import {Platform, StyleSheet, useColorScheme, View} from "react-native";
+import {Keyboard, Platform, StyleSheet, useColorScheme, View} from "react-native";
 import {ReactNativeModal} from "react-native-modal";
 import AddLinkView from "./AddLinkView";
 import {setIsSuccessModalVisible, setSuccessModalMessage,} from "@/lib/apollo/store/handlers";
@@ -28,6 +28,10 @@ const BottomDrawer = ({
   selectedCollectionId,
 }: Props) => {
   const colorScheme = useColorScheme() ?? undefined;
+  // iOS: lift the sheet above the keyboard. The add sheet's text box autofocuses, and the keyboard
+  // covered the whole sheet (text, Save, Collection, Photo, File, Voice). react-native-modal's
+  // avoidKeyboard broke every sheet here (they no longer showed), so this only adds a bottom margin.
+  const keyboardHeight = useKeyboardHeight();
   
   // const navigation = useNavigation<TAfterAuthStackNavigationProp>();
   const [isAddLinkView, setIsAddLinkView] = useState(false);
@@ -145,7 +149,7 @@ const BottomDrawer = ({
         if (pendingRoute.current) setTimeout(openPending, Platform.OS === "ios" ? 600 : 0);
       }}
     >
-      <View style={colorScheme === 'dark' ? styles.content_dark : styles.content}>
+      <View style={[colorScheme === 'dark' ? styles.content_dark : styles.content, { marginBottom: keyboardHeight }]}>
         <View style={colorScheme === 'dark' ? styles.indicator_dark : styles.indicator} />
         {customContent ? (
           customContent
@@ -271,3 +275,17 @@ const styles = StyleSheet.create({
 });
 
 export default BottomDrawer;
+
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    const show = Keyboard.addListener("keyboardWillShow", (e) => setHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener("keyboardWillHide", () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return height;
+}

@@ -140,7 +140,8 @@ function AppContent({
 			<ApolloProvider client={client}>
 				{/* Web links open in a card over the app (lib/linkViewer.ts); the app scales back behind it. */}
 				<LinkViewerHost>
-					<Stack>
+					{/* Arrow-only back buttons: the label was the previous route's name ("dashboard", "save/[id]"). */}
+					<Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
 						<Stack.Screen name="index" options={{ headerShown: false, title: 'Back' }} />
 						<Stack.Screen name="signup" options={{ title: 'Sign Up' }} />
 						<Stack.Screen
