@@ -1,0 +1,14 @@
+# You tab (settings): the account, plan, Dark Mode and daily reminder switches, Logout and
+# Delete Account. Only checks they are there; nothing is toggled or pressed.
+appId: com.betterstacks
+name: You
+tags: [smoke]
+---
+- runFlow: _subflows/launch.yaml
+- tapOn: "You, tab.*"
+- assertVisible: "Your plan"
+- assertVisible: ".*@.*\\..*"
+- assertVisible: "Dark Mode"
+- assertVisible: "Daily reminder of a past save"
+- assertVisible: ".*Logout"
+- assertVisible: ".*Delete Account"

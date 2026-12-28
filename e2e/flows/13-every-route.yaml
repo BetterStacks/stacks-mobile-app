@@ -1,0 +1,94 @@
+# Opens every route in app/ by its deep link (betterstacks://<route>) and checks what it shows.
+# This is the backstop that catches a screen that no longer renders, even one the UI flows don't
+# reach. When you add a route under app/, add it here (e2e/README.md).
+#
+# Routes with an id use ids from the demo account where the UI flows can't reach them; ids that
+# don't exist (0) check that the screen shows its own error instead of crashing.
+appId: com.betterstacks
+name: Every route by deep link
+tags: [smoke, routes]
+env:
+  PAGE_ID: ${PAGE_ID || '18449'}
+  PAGE_TITLE: ${PAGE_TITLE || 'Architectural elements for intimate gatherings'}
+---
+- runFlow: _subflows/launch.yaml
+
+# --- index, signin, signup: signed in, they send you on to Home
+- openLink: "betterstacks://"
+- assertVisible: "Came in lately"
+- openLink: "betterstacks://signin"
+- extendedWaitUntil:
+    visible: "Came in lately"
+    timeout: 10000
+- openLink: "betterstacks://signup"
+- extendedWaitUntil:
+    visible: "Came in lately"
+    timeout: 10000
+
+# --- the five tabs
+- openLink: "betterstacks://dashboard"
+- assertVisible: "Came in lately"
+- openLink: "betterstacks://dashboard/recall"
+- assertVisible: "Recall"
+- openLink: "betterstacks://dashboard/ai"
+- assertVisible: "Recent chats"
+- openLink: "betterstacks://dashboard/library"
+- assertVisible: "Sort: .*"
+- openLink: "betterstacks://dashboard/profile"
+- assertVisible: "Your plan"
+
+# --- hidden tabs (href: null). expo-router 58 can't open a hidden tab: these land on Home.
+# The live screens are the root-stack copies below (/search, /collections, /collection/[id],
+# /page/[id]). Kept so a crash in these files still shows up.
+- openLink: "betterstacks://dashboard/search"
+- assertVisible: "Home, tab.*"
+- openLink: "betterstacks://dashboard/collections"
+- assertVisible: "Home, tab.*"
+- openLink: "betterstacks://dashboard/collection"
+- assertVisible: "Home, tab.*"
+- openLink: "betterstacks://dashboard/pages/${PAGE_ID}"
+- assertVisible: "Home, tab.*"
+
+# --- stack screens
+- openLink: "betterstacks://search"
+- assertVisible: "Look for anything you saved.*"
+- openLink: "betterstacks://collections"
+- assertVisible: "Browse your collections"
+- openLink: "betterstacks://collection/create"
+- assertVisible: "Create Collection"
+- assertVisible: "Collection Name"
+- openLink: "betterstacks://quick-notes"
+- assertVisible: "Quick Notes"
+- openLink: "betterstacks://quick-links"
+- assertVisible: "Quick Links"
+- openLink: "betterstacks://quick-note-editor"
+- assertVisible: "New Quick Note"
+- openLink: "betterstacks://all-links"
+- assertVisible: "Saved Links"
+- assertVisible: "You are browsing links from.*"
+- openLink: "betterstacks://smart-collections?stackId=0&title=Places"
+- assertVisible: "Places"
+- assertVisible: "No items found|.*Open page"
+- openLink: "betterstacks://ask-classic"
+- assertVisible: "Classic Ask"
+- openLink: "betterstacks://web-view?url=https%3A%2F%2Fexample.com&title=Example"
+- extendedWaitUntil:
+    visible: "Example Domain"
+    timeout: 20000
+- openLink: "betterstacks://page/${PAGE_ID}"
+- extendedWaitUntil:
+    visible: "${PAGE_TITLE}"
+    timeout: 20000
+- assertVisible: "Done"
+- openLink: "betterstacks://save/0"
+- extendedWaitUntil:
+    visible: "This save couldn't be loaded.*"
+    timeout: 20000
+- openLink: "betterstacks://file/0"
+- extendedWaitUntil:
+    visible: "This document couldn't be shown here.*"
+    timeout: 20000
+- openLink: "betterstacks://no-such-screen"
+- assertVisible: "This screen doesn't exist."
+- tapOn: "Go to home screen!"
+- assertVisible: "Came in lately"

@@ -1,0 +1,34 @@
+# Library > Collections shortcut > Collections list > open a collection > back > back.
+# (Collections and a collection's page were broken before #43: they landed back on Home.)
+appId: com.betterstacks
+name: Collections
+tags: [smoke]
+env:
+  COLLECTION: ${COLLECTION || 'Trip to Japan'}
+---
+- runFlow: _subflows/launch.yaml
+- tapOn: "Library, tab.*"
+- tapOn: "Collections"
+- extendedWaitUntil:
+    visible: "Browse your collections"
+    timeout: 20000
+- assertVisible: "Workspace Collections"
+- assertNotVisible: "Came in lately"
+- assertVisible: ".*${COLLECTION}\\(\\d+\\)"
+
+# Open the collection: its title and its saves
+- tapOn: ".*${COLLECTION}\\(\\d+\\)"
+- extendedWaitUntil:
+    visible: "${COLLECTION}"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: ".*📁 ${COLLECTION}.*Open page"
+    timeout: 20000
+- assertNotVisible: "Browse your collections"
+
+# Back to the list, then back to Library
+- runFlow: _subflows/swipe-back.yaml
+- assertVisible: "Browse your collections"
+- tapOn: "Back"
+- assertVisible: "Library"
+- assertVisible: "Sort: .*"

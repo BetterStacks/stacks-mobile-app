@@ -1,0 +1,26 @@
+# Search: open from Home's search button, type a query, see results, clear, back to Home.
+# (Search was broken before #43: it landed back on Home.)
+appId: com.betterstacks
+name: Search
+tags: [smoke]
+env:
+  QUERY: ${QUERY || 'Kyoto'}
+  HIT: ${HIT || 'Google Maps'}
+---
+- runFlow: _subflows/launch.yaml
+- tapOn: "Home, tab.*"
+- tapOn: "Search your saves"
+- extendedWaitUntil:
+    visible: "Look for anything you saved.*"
+    timeout: 15000
+- assertNotVisible: "Came in lately"
+- inputText: ${QUERY}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "All, \\d+"
+    timeout: 20000
+- assertVisible: "${HIT}, .*Open page"
+- tapOn: "Clear search"
+- assertVisible: "Look for anything you saved.*"
+- tapOn: "Back"
+- assertVisible: "Came in lately"

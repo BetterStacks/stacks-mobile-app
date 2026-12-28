@@ -1,0 +1,75 @@
+# Library tab: the five views, kind chips, sort sheet, filter sheet, workspace switcher.
+# Sort, filter and workspace are local settings; each is put back the way it was.
+appId: com.betterstacks
+name: Library
+tags: [smoke]
+---
+- runFlow: _subflows/launch.yaml
+- tapOn: "Library, tab.*"
+- assertVisible: "Library"
+- assertVisible: "Workspace: .*"
+- assertVisible: "Collections"
+- assertVisible: "Quick notes"
+- assertVisible: "Quick links.*"
+- assertVisible: "Sort: Newest saved"
+- assertVisible: "Filter.*"
+
+# Views: each shows saves or its own empty message, never the error
+- tapOn: "Inbox"
+- extendedWaitUntil:
+    visible: "Your inbox is clear.*|.*Open page"
+    timeout: 20000
+- tapOn: "Favourites"
+- extendedWaitUntil:
+    visible: "No favourites yet.*|.*Open page"
+    timeout: 20000
+- tapOn: "Files"
+- extendedWaitUntil:
+    visible: "No files or images yet.*|.*Open page|.*\\.(pdf|png|jpe?g|docx?|pptx?|xlsx?|m4a).*"
+    timeout: 20000
+- tapOn: "Pages"
+- extendedWaitUntil:
+    visible: ".*app\\.betterstacks\\.com/pages/.*|No pages.*"
+    timeout: 20000
+- tapOn: "All"
+- extendedWaitUntil:
+    visible: ".*Open page"
+    timeout: 20000
+- assertNotVisible: "Try again"
+
+# Kind chips (smart collections with saves): pick the first kind, then Every kind
+- assertVisible: "Every kind"
+- tapOn:
+    text: "(Articles|Places|Products & tools|Media|Videos|Notes|Recipes|Posts|Images|Documents).*, \\d+"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*Open page"
+    timeout: 20000
+- tapOn: "Every kind"
+- assertNotVisible: "Try again"
+
+# Sort sheet
+- tapOn: "Sort: .*"
+- assertVisible: "Oldest saved"
+- assertVisible: "Recently modified"
+- assertVisible: "Most loved"
+- tapOn: "Title A–Z"
+- assertVisible: "Sort: Title A–Z"
+- extendedWaitUntil:
+    visible: ".*Open page"
+    timeout: 20000
+- tapOn: "Sort: .*"
+- tapOn: "Newest saved"
+- assertVisible: "Sort: Newest saved"
+
+# Filter sheet
+- tapOn: "Filter"
+- assertVisible: "Has a note.*"
+- assertVisible: "Last 30 days"
+- tapOn: "Has a note.*"
+- tapOn: "Done"
+- assertVisible: "Filter, 1 on"
+- tapOn: "Filter, 1 on"
+- tapOn: "Clear"
+- tapOn: "Done"
+- assertVisible: "Filter"

@@ -9,7 +9,10 @@
     "web": "expo start --web",
     "postinstall": "patch-package",
     "test": "jest --watchAll",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "e2e": "e2e/run.sh ios",
+    "e2e:ios": "e2e/run.sh ios",
+    "e2e:android": "e2e/run.sh android"
   },
   "jest": {
     "preset": "jest-expo"

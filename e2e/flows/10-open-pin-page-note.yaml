@@ -1,0 +1,71 @@
+# Open the other kinds of save: a pin/image (from a Pinterest collection), a page (Library > Pages)
+# and a quick note (the note editor, left without saving).
+appId: com.betterstacks
+name: Open a pin, a page and a note
+tags: [smoke]
+env:
+  PIN_COLLECTION: ${PIN_COLLECTION || 'Nails'}
+---
+- runFlow: _subflows/launch.yaml
+
+# --- pin / image
+- tapOn: "Library, tab.*"
+- tapOn: "Collections"
+- extendedWaitUntil:
+    visible: ".*${PIN_COLLECTION}\\(\\d+\\)"
+    timeout: 20000
+- tapOn: ".*${PIN_COLLECTION}\\(\\d+\\)"
+- extendedWaitUntil:
+    visible: ".*pinterest\\..*Open page"
+    timeout: 20000
+- tapOn:
+    text: ".*pinterest\\..*Open page"
+    index: 0
+- runFlow: _subflows/dismiss-overlays.yaml
+- extendedWaitUntil:
+    visible: "Open in Stacks|Show page"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Open in Stacks"
+    commands:
+      - tapOn: "Open in Stacks"
+- extendedWaitUntil:
+    visible: "Show page"
+    timeout: 20000
+- assertVisible: "${PIN_COLLECTION}"
+- tapOn: "Back"
+- runFlow:
+    when:
+      visible: "Open in Stacks"
+    commands:
+      - tapOn: "Close"
+- waitForAnimationToEnd
+- runFlow: _subflows/swipe-back.yaml
+- tapOn: "Back"
+- assertVisible: "Sort: .*"
+
+# --- page
+- tapOn: "Pages"
+- extendedWaitUntil:
+    visible: ".*app\\.betterstacks\\.com/pages/.*"
+    timeout: 20000
+- tapOn:
+    text: ".*app\\.betterstacks\\.com/pages/.*"
+    index: 0
+- runFlow: _subflows/dismiss-overlays.yaml
+- extendedWaitUntil:
+    visible: "Edit|Done"
+    timeout: 20000
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Sort: .*"
+- tapOn: "All"
+
+# --- note: the quick note editor for a new note, left without saving
+- openLink: "betterstacks://quick-note-editor"
+- waitForAnimationToEnd
+- assertVisible: "New Quick Note"
+- assertVisible: "Start writing your note here.*"
+- runFlow: _subflows/swipe-back.yaml
+- assertVisible: "Sort: .*"

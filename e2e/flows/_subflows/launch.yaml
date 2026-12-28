@@ -1,0 +1,30 @@
+# Starts the app on Home with the signed-in session kept (clearState: false), then clears
+# anything that can sit over the screen. Every top-level flow runs this first.
+appId: com.betterstacks
+---
+- launchApp:
+    stopApp: true
+    clearState: false
+    clearKeychain: false
+    arguments:
+      # Debug builds load JS from this Metro (ignored by Release builds). npm run e2e sets it.
+      RCT_jsLocation: ${METRO_HOST || 'localhost:8081'}
+- extendedWaitUntil:
+    visible: "Good (morning|afternoon|evening).*|Login"
+    timeout: 120000
+# Signed out: sign in with the demo account when its login is given (-e or e2e/.env.local),
+# else stop with a clear message.
+- runFlow:
+    when:
+      visible: "Login"
+      true: ${!!(typeof STACKS_E2E_EMAIL !== 'undefined' && STACKS_E2E_EMAIL)}
+    file: sign-in.yaml
+- runFlow:
+    when:
+      visible: "Login"
+    commands:
+      - assertTrue:
+          condition: ${false}
+          label: "Not signed in. Sign in to the demo account once on this simulator, or set STACKS_E2E_EMAIL / STACKS_E2E_PASSWORD in e2e/.env.local (e2e/README.md)."
+- runFlow: dismiss-overlays.yaml
+- assertVisible: "Home, tab.*"

@@ -1,0 +1,26 @@
+# Workspace switcher in Library: open it, switch to All Workspaces, switch back to the personal
+# workspace (the demo account's default; set WORKSPACE to use another).
+appId: com.betterstacks
+name: Workspace switcher
+tags: [smoke]
+env:
+  WORKSPACE: ${WORKSPACE || '.*Personal Workspace'}
+---
+- runFlow: _subflows/launch.yaml
+- tapOn: "Library, tab.*"
+- tapOn: "Workspace: .*"
+- assertVisible: "Workspace"
+- assertVisible: "All Workspaces"
+- assertVisible: "${WORKSPACE}"
+- tapOn: "All Workspaces"
+- assertVisible: "Workspace: All Workspaces.*"
+- extendedWaitUntil:
+    visible: ".*Open page"
+    timeout: 20000
+# put it back
+- tapOn: "Workspace: .*"
+- tapOn: "${WORKSPACE}"
+- assertVisible: "Workspace: ${WORKSPACE}\\. Change workspace"
+- extendedWaitUntil:
+    visible: ".*Open page"
+    timeout: 20000
