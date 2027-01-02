@@ -1,565 +1,218 @@
-import React, {useEffect, useState} from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import {useQuery} from "@apollo/client";
-import {QUERY_USER} from "@/lib/api/graphql/queries";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import {useRouter} from "expo-router";
-import {Ionicons} from "@expo/vector-icons";
-import {SafeAreaView} from "react-native-safe-area-context";
-import {Toast} from "toastify-react-native";
-import DeleteAccountModal from "@/components/DeleteAccountModal";
-import {PlanCard} from "@/components/plan/PlanCard";
-import {usePlanStatus} from "@/hooks/usePlanStatus";
-import {disablePush, enablePush, isPushOptedIn} from "@/lib/push";
-import {useColorScheme} from "@/hooks/useColorScheme";
-import {useTheme} from "@/contexts/ThemeContext";
+import React, {useEffect, useState} from 'react';
+import {ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View} from 'react-native';
+import {gql, useQuery} from '@apollo/client';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {useRouter} from 'expo-router';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {Bell, LogOut, LucideIcon, Mail, Moon, Phone, Trash2} from 'lucide-react-native';
+import {Toast} from 'toastify-react-native';
+import {QUERY_USER} from '@/lib/api/graphql/queries';
+import DeleteAccountModal from '@/components/DeleteAccountModal';
+import {PlanCard} from '@/components/plan/PlanCard';
+import {PublicPageCard} from '@/components/profile/PublicPageCard';
+import {usePlanStatus} from '@/hooks/usePlanStatus';
+import {disablePush, enablePush, isPushOptedIn} from '@/lib/push';
+import {useStacksTheme} from '@/constants/stacksTheme';
+import {useTheme} from '@/contexts/ThemeContext';
+import {ACCOUNT_SETTINGS_URL, publicCount, publicProfileUrl} from '@/lib/profile';
 
-interface Identity {
-  provider: string;
-  id: string;
-  uid: string;
-  valid_token: boolean;
-  label: string;
+/** Only what the public page line needs, apart from QUERY_USER so a slow list never holds up the screen. */
+const QUERY_PUBLIC_COLLECTIONS = gql`
+	query YouPublicCollections {
+		collections {
+			id
+			public_visible
+			owner
+		}
+	}
+`;
+
+/** The bio takes this many lines until it is opened. */
+const BIO_LINES = 2;
+
+/** The You tab: who you are, your public page, your plan, then settings. */
+export default function ProfileScreen() {
+	const router = useRouter();
+	const {c, isDark, radius, type} = useStacksTheme();
+	const {toggleTheme} = useTheme();
+	const {data, loading, error, refetch} = useQuery(QUERY_USER);
+	const {data: lists} = useQuery(QUERY_PUBLIC_COLLECTIONS, {fetchPolicy: 'cache-and-network'});
+	const plan = usePlanStatus();
+	const [deleting, setDeleting] = useState(false);
+	const [dailyReminder, setDailyReminder] = useState(false);
+	const [bioOpen, setBioOpen] = useState(false);
+	const [bioLong, setBioLong] = useState(false);
+
+	useEffect(() => {
+		isPushOptedIn().then(setDailyReminder);
+	}, []);
+
+	const changeReminder = async (on: boolean) => {
+		setDailyReminder(on);
+		try {
+			if (!on) {
+				await disablePush();
+				Toast.success('Daily reminder is off');
+				return;
+			}
+			const ok = await enablePush();
+			setDailyReminder(ok);
+			Toast.success(ok ? 'Daily reminder is on' : 'Notifications are off for Stacks in Settings');
+		} catch {
+			setDailyReminder(!on);
+			Toast.error("Couldn't change the daily reminder");
+		}
+	};
+
+	const changeTheme = async () => {
+		try {
+			await toggleTheme();
+		} catch (e) {
+			console.error('Failed to save theme preference:', e);
+			Toast.error("Couldn't change the theme");
+		}
+	};
+
+	const logout = async () => {
+		try {
+			await AsyncStorage.multiRemove(['gqlToken', 'userToken', 'refreshToken', 'userId', 'userEmail']);
+			// The main token, used to tell whether anyone is signed in
+			await AsyncStorage.removeItem('token');
+			Toast.success('Logged out');
+			// The app's root checks the token and goes to sign in
+			router.replace('/');
+		} catch (e) {
+			Alert.alert("Couldn't log out", 'Please try again.');
+			console.error('Logout error:', e);
+		}
+	};
+
+	if (loading && !data) {
+		return (
+			<View style={[styles.centre, {backgroundColor: c.paper}]}>
+				<ActivityIndicator size="large" color={c.brandFg} />
+			</View>
+		);
+	}
+
+	const user = data?.user;
+	if (error && !user) {
+		return (
+			<View style={[styles.centre, {backgroundColor: c.paper, gap: 16}]}>
+				<Text style={[type.body, {color: c.ink}]}>Your account didn’t load.</Text>
+				<Pressable accessibilityRole="button" onPress={() => refetch()} style={[styles.retry, {backgroundColor: c.brand}]}>
+					<Text style={{color: c.onBrand, fontSize: 15, fontWeight: '500'}}>Try again</Text>
+				</Pressable>
+			</View>
+		);
+	}
+
+	const name = user?.name?.trim() || 'You';
+	const bio = (user?.description ?? '').trim();
+	const pageUrl = publicProfileUrl(user?.slug);
+	const track = {false: c.line, true: c.brand};
+	const card = [styles.group, {backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.lg}];
+
+	return (
+		<SafeAreaView style={{flex: 1, backgroundColor: c.paper}} edges={['top']}>
+			<ScrollView contentContainerStyle={styles.content}>
+				<View style={styles.head}>
+					{user?.profile_image_url ? (
+						<Image source={{uri: user.profile_image_url}} style={[styles.avatar, {backgroundColor: c.mist}]} accessibilityIgnoresInvertColors />
+					) : (
+						<View style={[styles.avatar, styles.initial, {backgroundColor: c.mist}]}>
+							<Text style={[type.sectionTitle, {color: c.brandFg}]}>{name.charAt(0).toUpperCase()}</Text>
+						</View>
+					)}
+					<View style={{flex: 1}}>
+						<Text accessibilityRole="header" numberOfLines={2} style={[type.screenTitle, {color: c.ink}]}>{name}</Text>
+						{!!user?.username && <Text numberOfLines={1} style={[type.body, {color: c.muted}]}>@{user.username}</Text>}
+					</View>
+				</View>
+
+				{!!user?.job_title && <Text style={[type.itemTitle, {color: c.ink}]}>{user.job_title}</Text>}
+				{!!bio && (
+					<View style={{gap: 2}}>
+						{/* Measured once at full length, out of sight, to know whether "More" is needed */}
+						{!bioLong && !bioOpen && (
+							<Text
+								style={[type.body, styles.measure]}
+								onTextLayout={e => setBioLong(e.nativeEvent.lines.length > BIO_LINES)}
+								accessibilityElementsHidden
+								importantForAccessibility="no-hide-descendants"
+							>
+								{bio}
+							</Text>
+						)}
+						<Text numberOfLines={bioOpen ? undefined : BIO_LINES} style={[type.body, {color: c.ink2}]}>{bio}</Text>
+						{bioLong && (
+							<Pressable accessibilityRole="button" onPress={() => setBioOpen(o => !o)} hitSlop={10} style={{alignSelf: 'flex-start'}}>
+								<Text style={[type.body, {color: c.brandFg, fontWeight: '500'}]}>{bioOpen ? 'Less' : 'More'}</Text>
+							</Pressable>
+						)}
+					</View>
+				)}
+
+				{pageUrl && <PublicPageCard url={pageUrl} name={name} count={publicCount(lists?.collections)} />}
+
+				<PlanCard status={plan.status} recap={plan.recap} canBuy={plan.canBuy} />
+
+				<View style={card}>
+					<Row icon={Mail} label={user?.email || 'No email'} first />
+					{!!user?.phone && <Row icon={Phone} label={user.phone} />}
+					<Row icon={Moon} label="Dark Mode">
+						<Switch value={isDark} onValueChange={changeTheme} trackColor={track} ios_backgroundColor={c.line} accessibilityLabel="Dark Mode" />
+					</Row>
+					<Row icon={Bell} label="Daily reminder of a past save">
+						<Switch value={dailyReminder} onValueChange={changeReminder} trackColor={track} ios_backgroundColor={c.line} accessibilityLabel="Daily reminder of a past save" />
+					</Row>
+				</View>
+
+				<View style={card}>
+					<Row icon={LogOut} label="Logout" onPress={logout} first />
+					<Row icon={Trash2} label="Delete Account" onPress={() => setDeleting(true)} danger />
+				</View>
+
+				<Pressable accessibilityRole="link" onPress={() => Linking.openURL(ACCOUNT_SETTINGS_URL)} hitSlop={8} style={{alignSelf: 'center'}}>
+					<Text style={[type.body, {color: c.muted}]}>Edit your name, photo and bio on the web</Text>
+				</Pressable>
+			</ScrollView>
+
+			<DeleteAccountModal visible={deleting} onClose={() => setDeleting(false)} />
+		</SafeAreaView>
+	);
 }
 
-export default function ProfileScreen() {
-  const router = useRouter();
-  const { data, loading, error } = useQuery(QUERY_USER);
-  const colorScheme = useColorScheme();
-  const {toggleTheme: toggleThemeContext} = useTheme();
-  const isDark = colorScheme === 'dark';
-  const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
-  const plan = usePlanStatus();
-  const [dailyReminder, setDailyReminder] = useState(false);
-
-  useEffect(() => {
-    isPushOptedIn().then(setDailyReminder);
-  }, []);
-
-  const handleToggleReminder = async (on: boolean) => {
-    setDailyReminder(on);
-    try {
-      if (!on) {
-        await disablePush();
-        Toast.success("Daily reminder is off");
-        return;
-      }
-      const ok = await enablePush();
-      setDailyReminder(ok);
-      Toast.success(ok ? "Daily reminder is on" : "Notifications are off for Stacks in Settings");
-    } catch {
-      setDailyReminder(!on);
-      Toast.error("Couldn't change the daily reminder");
-    }
-  };
-
-  const handleToggleTheme = async () => {
-    try {
-      await toggleThemeContext();
-      const newTheme = isDark ? 'light' : 'dark';
-      Toast.success(`Switched to ${newTheme} mode`);
-    } catch (error) {
-      console.error('Failed to save theme preference:', error);
-      Toast.error('Failed to change theme');
-    }
-  };
-
-  const handleLogout = async () => {
-    try {
-      // Clear all auth-related tokens
-      await AsyncStorage.multiRemove([
-        "gqlToken",
-        "userToken",
-        "refreshToken",
-        "userId",
-        "userEmail",
-      ]);
-
-      // Clear the main token used for auth checking
-      await AsyncStorage.removeItem("token");
-
-      Toast.success("Logged out successfully");
-
-      // Navigate to the app's root to trigger TokenCheck which will handle redirect
-      router.replace("/");
-    } catch (err) {
-      Alert.alert("Error", "Failed to logout. Please try again.");
-      console.error("Logout error:", err);
-    }
-  };
-
-  if (loading) {
-    return (
-      <View style={isDark ? styles.loadingContainer_dark : styles.loadingContainer}>
-        <ActivityIndicator size="large" color={isDark ? "#4793E0" : "#0066CC"} />
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={isDark ? styles.errorContainer_dark : styles.errorContainer}>
-        <Text style={isDark ? styles.errorText_dark : styles.errorText}>Failed to load profile</Text>
-        <TouchableOpacity
-          style={isDark ? styles.retryButton_dark : styles.retryButton}
-          onPress={() => window.location.reload()}
-        >
-          <Text style={styles.retryButtonText}>Retry</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
-  const user = data?.user;
-
-  return (
-    <SafeAreaView style={isDark ? styles.container_dark : styles.container} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={isDark ? styles.header_dark : styles.header}>
-          {user?.profile_image_url ? (
-            <Image
-              source={{ uri: user.profile_image_url }}
-              style={isDark ? styles.profileImage_dark : styles.profileImage}
-            />
-          ) : (
-            <View style={isDark ? styles.avatarPlaceholder_dark : styles.avatarPlaceholder}>
-              <Text style={isDark ? styles.avatarInitial_dark : styles.avatarInitial}>
-                {user?.name ? user.name.charAt(0).toUpperCase() : "U"}
-              </Text>
-            </View>
-          )}
-          <Text style={isDark ? styles.name_dark : styles.name}>{user?.name || "User"}</Text>
-          {user?.username && (
-            <Text style={isDark ? styles.username_dark : styles.username}>@{user.username}</Text>
-          )}
-          {user?.job_title && (
-            <Text style={isDark ? styles.jobTitle_dark : styles.jobTitle}>{user.job_title}</Text>
-          )}
-          <Text style={isDark ? styles.bio_dark : styles.bio}>{user?.description || "Stacks user"}</Text>
-        </View>
-
-        <View style={{paddingHorizontal: 16, marginBottom: 16}}>
-          <PlanCard status={plan.status} recap={plan.recap} canBuy={plan.canBuy} />
-        </View>
-
-        <View style={styles.detailsContainer}>
-          <View style={isDark ? styles.detailItem_dark : styles.detailItem}>
-            <Ionicons name="mail-outline" size={18} color={isDark ? "#8EACB7" : "#555"} />
-            <Text style={isDark ? styles.detailText_dark : styles.detailText}>
-              {user?.email || "No email provided"}
-            </Text>
-          </View>
-
-          {user?.phone && (
-            <View style={isDark ? styles.detailItem_dark : styles.detailItem}>
-              <Ionicons name="call-outline" size={18} color={isDark ? "#8EACB7" : "#555"} />
-              <Text style={isDark ? styles.detailText_dark : styles.detailText}>{user.phone}</Text>
-            </View>
-          )}
-
-          {/* Theme settings */}
-          <View style={isDark ? styles.detailItem_dark : styles.detailItem}>
-            <Ionicons name={isDark ? "moon" : "sunny"} size={18} color={isDark ? "#8EACB7" : "#555"} />
-            <Text style={[isDark ? styles.detailText_dark : styles.detailText, styles.settingLabel]}>
-              Dark Mode
-            </Text>
-            <Switch
-              value={isDark}
-              onValueChange={handleToggleTheme}
-              trackColor={{ false: "#767577", true: "#1C4A5A" }}
-              thumbColor={isDark ? "#4793E0" : "#f4f3f4"}
-              ios_backgroundColor="#3e3e3e"
-            />
-          </View>
-
-          {/* Daily reminder (decision 0012) */}
-          <View style={isDark ? styles.detailItem_dark : styles.detailItem}>
-            <Ionicons name="notifications-outline" size={18} color={isDark ? "#8EACB7" : "#555"} />
-            <Text style={[isDark ? styles.detailText_dark : styles.detailText, styles.settingLabel]}>
-              Daily reminder of a past save
-            </Text>
-            <Switch
-              value={dailyReminder}
-              onValueChange={handleToggleReminder}
-              trackColor={{ false: "#767577", true: "#1C4A5A" }}
-              thumbColor={dailyReminder ? "#4793E0" : "#f4f3f4"}
-              ios_backgroundColor="#3e3e3e"
-              accessibilityLabel="Daily reminder of a past save"
-            />
-          </View>
-
-          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-            <Ionicons name="log-out-outline" size={16} color="#ff3b30" />
-            <Text style={styles.logoutText}>Logout</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.deleteAccountButton} 
-            onPress={() => setIsDeleteModalVisible(true)}
-          >
-            <Ionicons name="trash-outline" size={16} color="#ff3b30" />
-            <Text style={styles.deleteAccountText}>Delete Account</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-
-      <DeleteAccountModal
-        visible={isDeleteModalVisible}
-        onClose={() => setIsDeleteModalVisible(false)}
-      />
-    </SafeAreaView>
-  );
+/** One line of a settings card: an icon, a label, and a switch or a tap. */
+function Row({icon: Icon, label, children, onPress, first, danger}: {
+	icon: LucideIcon; label: string; children?: React.ReactNode; onPress?: () => void; first?: boolean; danger?: boolean;
+}) {
+	const {c} = useStacksTheme();
+	const colour = danger ? c.danger : c.ink;
+	const row = [styles.row, !first && {borderTopWidth: 1, borderTopColor: c.line2}];
+	const inner = (
+		<>
+			<Icon size={19} color={danger ? c.danger : c.muted} strokeWidth={1.8} />
+			<Text numberOfLines={2} style={{flex: 1, fontSize: 15, color: colour}}>{label}</Text>
+			{children}
+		</>
+	);
+	if (!onPress) return <View style={row}>{inner}</View>;
+	return (
+		<Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({pressed}) => [row, {opacity: pressed ? 0.6 : 1}]}>
+			{inner}
+		</Pressable>
+	);
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-  },
-  container_dark: {
-    flex: 1,
-    backgroundColor: "#0A0A0A",
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#fff",
-  },
-  loadingContainer_dark: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#0A0A0A",
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-    backgroundColor: "#fff",
-  },
-  errorContainer_dark: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-    backgroundColor: "#0A0A0A",
-  },
-  errorText: {
-    fontSize: 16,
-    color: "#ff3b30",
-    marginBottom: 16,
-  },
-  errorText_dark: {
-    fontSize: 16,
-    color: "#ff453a",
-    marginBottom: 16,
-  },
-  retryButton: {
-    backgroundColor: "#0066CC",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  retryButton_dark: {
-    backgroundColor: "#0A84FF",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    color: "#fff",
-    fontWeight: "600",
-    fontSize: 14,
-  },
-  header: {
-    alignItems: "center",
-    paddingTop: 30,
-    paddingBottom: 24,
-    backgroundColor: "#fff",
-  },
-  header_dark: {
-    alignItems: "center",
-    paddingTop: 30,
-    paddingBottom: 24,
-    backgroundColor: "#0A0A0A",
-  },
-  profileImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    marginBottom: 12,
-    borderWidth: 3,
-    borderColor: "white",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  profileImage_dark: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    marginBottom: 12,
-    borderWidth: 3,
-    borderColor: "#262626",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  avatarPlaceholder: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "#e1f5fe",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 12,
-    borderWidth: 3,
-    borderColor: "white",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  avatarPlaceholder_dark: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "#0A84FF",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 12,
-    borderWidth: 3,
-    borderColor: "#262626",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  avatarInitial: {
-    fontSize: 40,
-    fontWeight: "bold",
-    color: "#0288d1",
-  },
-  avatarInitial_dark: {
-    fontSize: 40,
-    fontWeight: "bold",
-    color: "#FFFFFF",
-  },
-  name: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 4,
-    color: "#000",
-  },
-  name_dark: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 4,
-    color: "#FFFFFF",
-  },
-  username: {
-    fontSize: 14,
-    color: "#666",
-    marginBottom: 4,
-  },
-  username_dark: {
-    fontSize: 14,
-    color: "#8EACB7",
-    marginBottom: 4,
-  },
-  jobTitle: {
-    fontSize: 14,
-    color: "#0066CC",
-    marginBottom: 6,
-  },
-  jobTitle_dark: {
-    fontSize: 14,
-    color: "#4793E0",
-    marginBottom: 6,
-  },
-  bio: {
-    fontSize: 14,
-    color: "#666",
-    textAlign: "center",
-    paddingHorizontal: 24,
-  },
-  bio_dark: {
-    fontSize: 14,
-    color: "#A0B3BC",
-    textAlign: "center",
-    paddingHorizontal: 24,
-  },
-  detailsContainer: {
-    padding: 20,
-  },
-  detailItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 16,
-    backgroundColor: "#f8f8f8",
-    padding: 14,
-    borderRadius: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  detailItem_dark: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 16,
-    backgroundColor: "#171717",
-    padding: 14,
-    borderRadius: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  detailText: {
-    fontSize: 14,
-    color: "#333",
-    marginLeft: 10,
-    flex: 1,
-  },
-  detailText_dark: {
-    fontSize: 14,
-    color: "#FFFFFF",
-    marginLeft: 10,
-    flex: 1,
-  },
-  settingLabel: {
-    flex: 1,
-  },
-  systemThemeButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-    marginBottom: 16,
-    backgroundColor: "#f8f8f8",
-    borderRadius: 10,
-  },
-  systemThemeButton_dark: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-    marginBottom: 16,
-    backgroundColor: "#171717",
-    borderRadius: 10,
-  },
-  systemThemeText: {
-    marginLeft: 8,
-    fontSize: 14,
-    color: "#333",
-  },
-  systemThemeText_dark: {
-    marginLeft: 8,
-    fontSize: 14,
-    color: "#FFFFFF",
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 10,
-    color: "#555",
-  },
-  sectionTitle_dark: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 10,
-    color: "#8EACB7",
-  },
-  tagsContainer: {
-    marginTop: 6,
-    marginBottom: 20,
-  },
-  tagsList: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
-  tag: {
-    backgroundColor: "#e1f5fe",
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 16,
-    marginRight: 6,
-    marginBottom: 6,
-  },
-  tag_dark: {
-    backgroundColor: "#0A84FF",
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 16,
-    marginRight: 6,
-    marginBottom: 6,
-  },
-  tagText: {
-    fontSize: 12,
-    color: "#0288d1",
-  },
-  tagText_dark: {
-    fontSize: 12,
-    color: "#FFFFFF",
-  },
-  logoutButton: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    alignSelf: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: "#ff3b30",
-    borderRadius: 20,
-    marginTop: 10,
-  },
-  logoutText: {
-    color: "#ff3b30",
-    fontSize: 14,
-    fontWeight: "500",
-    marginLeft: 6,
-  },
-  deleteAccountButton: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    alignSelf: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: "#ff3b30",
-    borderRadius: 20,
-    marginTop: 10,
-  },
-  deleteAccountText: {
-    color: "#ff3b30",
-    fontSize: 14,
-    fontWeight: "500",
-    marginLeft: 6,
-  }
+	centre: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20},
+	retry: {minHeight: 46, borderRadius: 23, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center'},
+	content: {padding: 16, paddingTop: 20, paddingBottom: 32, gap: 18},
+	head: {flexDirection: 'row', alignItems: 'center', gap: 16},
+	avatar: {width: 72, height: 72, borderRadius: 36},
+	initial: {alignItems: 'center', justifyContent: 'center'},
+	measure: {position: 'absolute', left: 0, right: 0, opacity: 0},
+	group: {borderWidth: 1, paddingHorizontal: 16},
+	row: {minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8},
 });

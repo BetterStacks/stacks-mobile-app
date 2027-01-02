@@ -15,7 +15,7 @@ tags: [smoke]
 - tapOn: "Recent chats"
 - assertVisible: "Classic Ask, for file attachments"
 - tapOn:
-    text: ".*, (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d+"
+    text: ".*, (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d+.*"
     index: 0
 - extendedWaitUntil:
     visible: "Ask a follow-up.*"
