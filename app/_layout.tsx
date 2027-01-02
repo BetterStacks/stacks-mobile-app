@@ -165,7 +165,8 @@ function AppContent({
 						<Stack.Screen name="+not-found" />
 					</Stack>
 				</LinkViewerHost>
-				<StatusBar style="auto" />
+				{/* From the app's own theme: "auto" follows the phone's, so dark mode on a light phone had a black clock */}
+				<StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
 
 				<View>
 					{/* Only render one modal at a time to avoid iOS conflicts */}

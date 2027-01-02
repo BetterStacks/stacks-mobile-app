@@ -475,6 +475,7 @@ export const QUERY_USER = gql`
       name
       profile_image_url
       username
+      slug
       job_title
       provider
       phone
